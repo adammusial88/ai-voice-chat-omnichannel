@@ -13,7 +13,7 @@
 # Tools are picked from tools.json by their "roles". Every agent also gets Vapi's transferCall tool: a blind
 # transfer by SIP REFER back to Asterisk (Vapi leaves the call, no further Vapi minutes), to the human colleague
 # (MicroSIP, extension "human") or to the other agent of the same language. Works on calls that came in via
-# Asterisk only (not on dashboard/web test calls). Dialplan: telephony/vapi-asterisk-kamailio.md, context ffp-transfer.
+# Asterisk only (not on dashboard/web test calls). Dialplan: voice-lab/config/asterisk/extensions.conf, context ffp-transfer.
 param([ValidateSet('BER', 'WAW')][string]$Market = 'BER',
       [ValidateSet('order', 'care')][string]$Role = 'order',
       [string]$AsteriskHost = 'pbx.example.com',

@@ -70,8 +70,11 @@ n8n/code/        source of the Code nodes (deployed with n8n/deploy-code-node.js
 sql/             numbered, re-runnable T-SQL scripts: schema, procedures, views, KPI queries
 vapi/            system prompts per agent, tool definitions, assistant + call-sync scripts (PowerShell)
 kb/              knowledge base (German FAQ) and its import script
-telephony/       Kamailio, Asterisk (IVR, transfers) and Vapi SIP configuration
+voice-lab/       telephony layer on OVH Public Cloud: Kamailio SBC, rtpengine, Asterisk IVR, Vapi SIP trunk
+                 (9 docs incl. SIP ladder diagrams and lessons learned, configs, install scripts, 12 SIP flow tests)
 ```
+
+The telephony layer has its own README: [voice-lab/README.md](voice-lab/README.md).
 
 ## Running it yourself
 
@@ -79,7 +82,7 @@ telephony/       Kamailio, Asterisk (IVR, transfers) and Vapi SIP configuration
 2. **n8n:** import `n8n/workflows/*.json` and create credentials with the names the nodes reference (Microsoft SQL, Google Gemini, Qdrant, HubSpot, Telegram, Gmail, Google Calendar, header auth "Vapi webhook secret"). Replace the placeholders (`YOUR_TELEGRAM_CHAT_ID`, `BERLIN_CALENDAR_ID`, `WARSAW_CALENDAR_ID`, `*_ASSISTANT_ID`).
 3. **Knowledge base:** `kb/Import-Knowledge.ps1`.
 4. **Voice agents:** set `VAPI_API_KEY` and `VAPI_WEBHOOK_SECRET` as environment variables, put your n8n URL into `vapi/tools.json`, then run `vapi/New-VapiAssistant.ps1 -Market BER|WAW -Role order|care`.
-5. **Telephony (optional):** follow `telephony/vapi-asterisk-kamailio.md`; without it you can test the agents with Vapi web calls.
+5. **Telephony (optional):** on a fresh Debian 13 host run the scripts in `voice-lab/scripts/` (see `voice-lab/docs/08-operations.md`); without it you can test the agents with Vapi web calls.
 
 ## Author
 

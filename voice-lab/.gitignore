@@ -1,0 +1,8 @@
+# secrets and runtime data — never commit
+pjsip-secrets.conf
+config/asterisk/pjsip-secrets.conf
+sounds/
+*.bak-*
+*.tar.gz
+*.pcap
+__pycache__/

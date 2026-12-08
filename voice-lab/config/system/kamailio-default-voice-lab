@@ -1,0 +1,3 @@
+CFGFILE=/opt/voice-lab/kamailio/kamailio.cfg
+SHM_MEMORY=128
+PKG_MEMORY=16

@@ -1,0 +1,13 @@
+services:
+  asterisk:
+    image: andrius/asterisk:22-cert
+    container_name: asterisk
+    network_mode: host          # binds 127.0.0.1:5080 (SIP) and 127.0.0.1:20000-20999 (RTP) on the host
+    restart: unless-stopped
+    volumes:
+      - ./asterisk/pjsip.conf:/etc/asterisk/pjsip.conf:ro
+      - ./asterisk/pjsip-secrets.conf:/etc/asterisk/pjsip-secrets.conf:ro
+      - ./asterisk/extensions.conf:/etc/asterisk/extensions.conf:ro
+      - ./asterisk/rtp.conf:/etc/asterisk/rtp.conf:ro
+      - ./asterisk/modules.conf:/etc/asterisk/modules.conf:ro
+      - ./asterisk/sounds:/var/lib/asterisk/sounds/custom     # IVR prompts (recorded with 700-704)

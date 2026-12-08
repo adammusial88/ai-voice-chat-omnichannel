@@ -1,0 +1,3 @@
+# setid  destination              flags  priority  attrs
+# set 1 = core (Asterisk on loopback)
+1 sip:127.0.0.1:5080 0 0 socket=udp:127.0.0.1:5060

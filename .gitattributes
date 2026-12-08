@@ -1,0 +1,10 @@
+* text=auto
+# files used on Linux servers must keep LF line endings
+*.sh   text eol=lf
+*.py   text eol=lf
+*.cfg  text eol=lf
+*.conf text eol=lf
+*.list text eol=lf
+*.yml  text eol=lf
+*.example text eol=lf
+voice-lab/config/system/* text eol=lf
