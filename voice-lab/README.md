@@ -96,6 +96,8 @@ Details: [docs/08-operations.md](docs/08-operations.md).
 | `<PUBLIC_IP>` / `__PUBLIC_IP__` | Public IPv4 of the server (filled in by the scripts) |
 | `<HOME_IP>` / `__TEST_IP__` | Public IP of the PC with the agent softphone |
 | `__JAN_USER__` | User part of Jan's Vapi SIP URI (default `your-prefix-jan`) |
+| `48221234567` / `+48 22 123 45 67` | Example DID — replace with your carrier number |
+| `your-prefix-<agent>`, `your-sip-auth-user` | Your Vapi SIP URIs and the digest username set on them |
 | `pjsip-secrets.conf` | Generated on the server, never committed (`.gitignore`) |
 
 ## Status (December 2026)
