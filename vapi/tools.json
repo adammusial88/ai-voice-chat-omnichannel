@@ -1,0 +1,123 @@
+{
+  "_comment": "Vapi function tools. All point to the n8n workflow 'Vapi voice tools' (POST /webhook/vapi-tools). The header X-Vapi-Secret must match the n8n Header Auth credential (value in the User env var VAPI_WEBHOOK_SECRET; never commit it).",
+  "_roles": "roles = which agents get the tool: order (Lena, Ola) and/or care (Alexander, Jan). New-VapiAssistant.ps1 -Role filters by it.",
+  "server": { "url": "https://your-n8n-host.example.com/webhook/vapi-tools", "headers": { "X-Vapi-Secret": "<from VAPI_WEBHOOK_SECRET>" } },
+  "tools": [
+    {
+      "type": "function",
+      "roles": ["order"],
+      "function": {
+        "name": "get_menu",
+        "description": "Returns the current menu for this phone line's city: dish ids, names in the caller's language (name), English names (name_en), price in this line's currency (field currency), portion size, ingredients, allergens and may-contain traces, plus the ordering rules.",
+        "parameters": { "type": "object", "properties": {} }
+      }
+    },
+    {
+      "type": "function",
+      "roles": ["order"],
+      "function": {
+        "name": "check_delivery_date",
+        "description": "Checks whether a delivery date is possible (Tue/Fri; order deadline midnight two days before) and returns the delivery windows that still have free stops (17-19, 19-21, 21-23), today's date and the next possible dates with their order deadlines.",
+        "parameters": {
+          "type": "object",
+          "properties": { "date": { "type": "string", "description": "Delivery date as YYYY-MM-DD" } },
+          "required": ["date"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "roles": ["order"],
+      "function": {
+        "name": "place_order",
+        "description": "Validates and prices an order. With confirmed=false it only returns a summary to read back. Call it with confirmed=true only after the customer clearly said yes to that summary.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": { "id": { "type": "integer", "description": "Dish id from get_menu" }, "qty": { "type": "integer" } },
+                "required": ["id", "qty"]
+              }
+            },
+            "delivery_date": { "type": "string", "description": "YYYY-MM-DD" },
+            "delivery_window": { "type": "string", "description": "Chosen delivery window from check_delivery_date, e.g. 19:00-21:00. Required before confirmed=true." },
+            "street": { "type": "string" },
+            "building": { "type": "string" },
+            "apartment": { "type": "string", "description": "Empty if none" },
+            "postcode": { "type": "string", "description": "Leave empty: the system finds the postcode from the address. Fill only with the postcode of an option from an address_ambiguous result, or when the result says address_lookup_unavailable." },
+            "city": { "type": "string", "description": "Leave empty: this phone line serves one city. Fill only if the caller names a different city." },
+            "phone": { "type": "string", "description": "Only if the call has no caller number" },
+            "confirmed": { "type": "boolean" }
+          },
+          "required": ["items", "delivery_date", "street", "building", "confirmed"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "roles": ["order", "care"],
+      "function": {
+        "name": "search_knowledge",
+        "description": "Searches the FitFoodPrep knowledge base (FAQ and terms): delivery area and times, what happens if nobody is home, changing/cancelling/pausing orders, payment, storage, freezing, heating, packaging, complaints, allergies policy, data protection. NOT for prices or dishes (use get_menu).",
+        "parameters": {
+          "type": "object",
+          "properties": { "query": { "type": "string", "description": "The caller's question as a short full sentence (German works best; the knowledge base is German)." } },
+          "required": ["query"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "roles": ["care"],
+      "function": {
+        "name": "register_complaint",
+        "description": "Registers a complaint about a delivered order and applies the company's compensation policy automatically (vouchers for late delivery). Without order_ref it uses the caller's most recent order of the last 7 days. Returns the complaint reference, any voucher and the next step.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "category": { "type": "string", "enum": ["late_delivery", "missing_item", "wrong_item", "quality", "damaged", "health", "other"], "description": "health = allergic reaction, feeling sick after eating, foreign object." },
+            "description": { "type": "string", "description": "1-3 sentences in the caller's language: what happened, which dish." },
+            "order_ref": { "type": "string", "description": "Empty to use the caller's latest order. Fill only if the caller gives an order number: letter + number, e.g. B1042 or W1043 (the number alone is enough)." },
+            "delivered_at": { "type": "string", "description": "late_delivery only: time the delivery arrived, HH:MM (24 h)." },
+            "not_delivered": { "type": "boolean", "description": "late_delivery only: true if nothing has arrived." },
+            "caller_name": { "type": "string", "description": "Caller's name if given, else empty." }
+          },
+          "required": ["category", "description"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "roles": ["order", "care"],
+      "function": {
+        "name": "handover",
+        "description": "Hands the case to a human colleague: creates a support ticket and a callback request. Use it when the caller asks for a person, complains, has a severe allergy question, or you cannot help after two attempts.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "reason": { "type": "string", "enum": ["complaint", "wants_person", "cannot_help", "allergy", "other"] },
+            "summary": { "type": "string", "description": "1-3 sentences in the caller's language: what the caller wants, order reference if known, what was already tried." },
+            "callback_phone": { "type": "string", "description": "Only if the call has no caller number (web call) or the caller wants another number." },
+            "caller_name": { "type": "string", "description": "Caller's name if given, else empty." }
+          },
+          "required": ["reason", "summary"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "roles": ["order", "care"],
+      "function": {
+        "name": "order_status",
+        "description": "Looks up an order by its number (letter + number, e.g. B1042 Berlin, W1043 Warsaw; the number alone is enough). Without a reference it finds the latest orders of the calling phone number only.",
+        "parameters": {
+          "type": "object",
+          "properties": { "order_ref": { "type": "string", "description": "Empty to search by the caller's own number" } }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,1842 @@
+{
+    "name":  "omni-channel workflow",
+    "nodes":  [
+                  {
+                      "id":  "22b19e7a-7943-416e-9a85-2da10dd532a1",
+                      "name":  "Edit Fields",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       -1072,
+                                       112
+                                   ],
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "6cedda66-caea-4749-98ee-b7f2eea3ea68",
+                                                                                     "name":  "channel",
+                                                                                     "value":  "telegram",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "5e1e6b07-708b-4aa8-8a56-df51d001c490",
+                                                                                     "name":  "sender",
+                                                                                     "value":  "={{ $json.message.from.first_name}}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "3fb63fb7-c043-4ae4-8ee7-6f41e59660d9",
+                                                                                     "name":  "sender_id",
+                                                                                     "value":  "={{ $json.message.chat.id }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "18d50233-f178-4de8-803b-30a7fc3eb820",
+                                                                                     "name":  "text",
+                                                                                     "value":  "={{ $json.message.text }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "217e261d-bb5f-4c45-b912-06958a764c47",
+                                                                                     "name":  "timestamp",
+                                                                                     "value":  "={{ $now }}",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "4a40cf29-085f-4bc9-810f-361cbbf1e4b0",
+                      "name":  "Telegram Trigger",
+                      "type":  "n8n-nodes-base.telegramTrigger",
+                      "typeVersion":  1.5,
+                      "position":  [
+                                       -1264,
+                                       112
+                                   ],
+                      "parameters":  {
+                                         "updates":  [
+                                                         "message"
+                                                     ],
+                                         "additionalFields":  {
+
+                                                              }
+                                     },
+                      "credentials":  {
+                                          "telegramApi":  {
+                                                              "name":  "Telegram account"
+                                                          }
+                                      }
+                  },
+                  {
+                      "id":  "2a6b95a0-0329-4d14-a8fa-b09ea7df0084",
+                      "name":  "Send a text message",
+                      "type":  "n8n-nodes-base.telegram",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       464,
+                                       -224
+                                   ],
+                      "parameters":  {
+                                         "chatId":  "={{ $json.sender_id }}",
+                                         "text":  "={{ $json.reply }}",
+                                         "additionalFields":  {
+
+                                                              }
+                                     },
+                      "credentials":  {
+                                          "telegramApi":  {
+                                                              "name":  "Telegram account"
+                                                          }
+                                      }
+                  },
+                  {
+                      "id":  "f309cd34-6127-4c01-97a6-9f40450968e5",
+                      "name":  "Webhook",
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       -1264,
+                                       304
+                                   ],
+                      "parameters":  {
+                                         "httpMethod":  "POST",
+                                         "path":  "omni-inbox",
+                                         "responseMode":  "responseNode",
+                                         "options":  {
+                                                         "allowedOrigins":  "*"
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "0e4b5857-eff7-4381-be92-99300aad26f2",
+                      "name":  "Webhook1",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       -1072,
+                                       304
+                                   ],
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "fe1c6b43-769e-474a-865a-6a94dcd6321c",
+                                                                                     "name":  "channel",
+                                                                                     "value":  "={{ $json.body.channel === \u0027voice\u0027 ? \u0027voice\u0027 : \u0027web\u0027 }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "44519a0f-41cf-400d-964b-f9402e31694e",
+                                                                                     "name":  "sender",
+                                                                                     "value":  "={{ $json.body.name }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "ddc52985-662e-4b4f-ae0c-bb9c86c8d80d",
+                                                                                     "name":  "sender_id",
+                                                                                     "value":  "={{ $json.body.sender_id }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "f8a5850e-447a-4d9d-a968-676944c44180",
+                                                                                     "name":  "text",
+                                                                                     "value":  "={{ $json.body.text }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "6e10f011-c876-4f8d-9d6f-3b359004c0d8",
+                                                                                     "name":  "timestamp",
+                                                                                     "value":  "={{ $now }}",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "e5cb75d2-c431-46e9-840b-add2832764de",
+                      "name":  "Switch",
+                      "type":  "n8n-nodes-base.switch",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       240,
+                                       -160
+                                   ],
+                      "parameters":  {
+                                         "rules":  {
+                                                       "values":  [
+                                                                      {
+                                                                          "conditions":  {
+                                                                                             "options":  {
+                                                                                                             "caseSensitive":  true,
+                                                                                                             "leftValue":  "",
+                                                                                                             "typeValidation":  "strict",
+                                                                                                             "version":  4
+                                                                                                         },
+                                                                                             "conditions":  [
+                                                                                                                {
+                                                                                                                    "leftValue":  "={{ $json.channel }}",
+                                                                                                                    "rightValue":  "telegram",
+                                                                                                                    "operator":  {
+                                                                                                                                     "type":  "string",
+                                                                                                                                     "operation":  "equals"
+                                                                                                                                 },
+                                                                                                                    "id":  "b261c296-7f7a-4e29-8d80-cb67daeb3d37"
+                                                                                                                }
+                                                                                                            ],
+                                                                                             "combinator":  "and"
+                                                                                         }
+                                                                      },
+                                                                      {
+                                                                          "conditions":  {
+                                                                                             "options":  {
+                                                                                                             "caseSensitive":  true,
+                                                                                                             "leftValue":  "",
+                                                                                                             "typeValidation":  "strict",
+                                                                                                             "version":  4
+                                                                                                         },
+                                                                                             "conditions":  [
+                                                                                                                {
+                                                                                                                    "id":  "14e8ab48-a689-4e3a-a578-3ed90945abcc",
+                                                                                                                    "leftValue":  "={{ $json.channel }}",
+                                                                                                                    "rightValue":  "=web",
+                                                                                                                    "operator":  {
+                                                                                                                                     "type":  "string",
+                                                                                                                                     "operation":  "equals",
+                                                                                                                                     "name":  "filter.operator.equals"
+                                                                                                                                 }
+                                                                                                                }
+                                                                                                            ],
+                                                                                             "combinator":  "and"
+                                                                                         }
+                                                                      },
+                                                                      {
+                                                                          "conditions":  {
+                                                                                             "options":  {
+                                                                                                             "caseSensitive":  true,
+                                                                                                             "leftValue":  "",
+                                                                                                             "typeValidation":  "strict",
+                                                                                                             "version":  4
+                                                                                                         },
+                                                                                             "conditions":  [
+                                                                                                                {
+                                                                                                                    "id":  "66f60718-2930-44b5-bfc6-5a6b7c8d9e06",
+                                                                                                                    "leftValue":  "={{ $json.channel }}",
+                                                                                                                    "rightValue":  "email",
+                                                                                                                    "operator":  {
+                                                                                                                                     "type":  "string",
+                                                                                                                                     "operation":  "equals",
+                                                                                                                                     "name":  "filter.operator.equals"
+                                                                                                                                 }
+                                                                                                                }
+                                                                                                            ],
+                                                                                             "combinator":  "and"
+                                                                                         }
+                                                                      },
+                                                                      {
+                                                                          "conditions":  {
+                                                                                             "options":  {
+                                                                                                             "caseSensitive":  true,
+                                                                                                             "leftValue":  "",
+                                                                                                             "typeValidation":  "strict",
+                                                                                                             "version":  4
+                                                                                                         },
+                                                                                             "conditions":  [
+                                                                                                                {
+                                                                                                                    "id":  "77a71829-3a41-45c6-8b7a-6b7c8d9eaf07",
+                                                                                                                    "leftValue":  "={{ $json.channel }}",
+                                                                                                                    "rightValue":  "voice",
+                                                                                                                    "operator":  {
+                                                                                                                                     "type":  "string",
+                                                                                                                                     "operation":  "equals",
+                                                                                                                                     "name":  "filter.operator.equals"
+                                                                                                                                 }
+                                                                                                                }
+                                                                                                            ],
+                                                                                             "combinator":  "and"
+                                                                                         }
+                                                                      }
+                                                                  ]
+                                                   },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "d97a1e4e-5842-4f86-8054-410ce1cf81e4",
+                      "name":  "Respond to Webhook",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.5,
+                      "position":  [
+                                       464,
+                                       -80
+                                   ],
+                      "parameters":  {
+                                         "respondWith":  "json",
+                                         "responseBody":  "={{ JSON.stringify({ reply: $json.reply, status: $json.status, language: $json.language, order_ref: $json.order_ref }) }}",
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "1ba5b0e9-e2f5-4789-9d96-4d4df3fdfadf",
+                      "name":  "Common message",
+                      "type":  "n8n-nodes-base.noOp",
+                      "typeVersion":  1,
+                      "position":  [
+                                       -848,
+                                       224
+                                   ],
+                      "parameters":  {
+
+                                     }
+                  },
+                  {
+                      "id":  "6781e0f3-35d7-444f-b80e-a67bab740fa9",
+                      "name":  "Create or update a contact",
+                      "type":  "n8n-nodes-base.hubspot",
+                      "typeVersion":  2.3,
+                      "position":  [
+                                       -464,
+                                       336
+                                   ],
+                      "parameters":  {
+                                         "authentication":  "appToken",
+                                         "email":  "={{ $json.channel === \u0027email\u0027 ? $json.sender_id : $json.channel + \u0027-\u0027 + $json.sender_id + \u0027@example.com\u0027 }}",
+                                         "additionalFields":  {
+                                                                  "firstName":  "={{ $json.sender }}",
+                                                                  "message":  "=[{{ $json.channel }}] {{ $json.text }}"
+                                                              },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "hubspotAppToken":  {
+                                                                  "name":  "HubSpot Service Key account"
+                                                              }
+                                      }
+                  },
+                  {
+                      "id":  "c0cb1fb5-f8f0-4dd4-908e-2f3a16e02b66",
+                      "name":  "Create HubSpot note",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "position":  [
+                                       -224,
+                                       336
+                                   ],
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://api.hubapi.com/crm/v3/objects/notes",
+                                         "authentication":  "predefinedCredentialType",
+                                         "nodeCredentialType":  "hubspotAppToken",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ JSON.stringify({\n  properties: {\n    hs_timestamp: $now.toUTC().toISO(),\n    hs_note_body: \u0027[\u0027 + $(\u0027Common message\u0027).item.json.channel + \u0027] \u0027 + $(\u0027Common message\u0027).item.json.text\n  },\n  associations: [{\n    to: { id: String($json.vid) },\n    types: [{ associationCategory: \u0027HUBSPOT_DEFINED\u0027, associationTypeId: 202 }]\n  }]\n}) }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "hubspotAppToken":  {
+                                                                  "name":  "HubSpot Service Key account"
+                                                              }
+                                      }
+                  },
+                  {
+                      "id":  "740449c6-b735-457a-b3b8-90c526e72103",
+                      "name":  "Map to SQL columns",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       -464,
+                                       576
+                                   ],
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "510185cb-03fc-41f3-9138-72afb0f86f5a",
+                                                                                     "name":  "channel",
+                                                                                     "value":  "={{ $json.channel }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "20cfbfa5-4904-479b-8fa6-a9ea9a07571f",
+                                                                                     "name":  "sender_id",
+                                                                                     "value":  "={{ $json.sender_id }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "dfb60362-d2dc-4414-927a-b01f22d32411",
+                                                                                     "name":  "sender",
+                                                                                     "value":  "={{ $json.sender }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "9f4f6171-d829-464d-8e04-ed506accd3bb",
+                                                                                     "name":  "message_text",
+                                                                                     "value":  "={{ $json.text }}",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "a166bb92-98c2-4b80-97b2-3e8cd8f6935a",
+                      "name":  "Microsoft SQL",
+                      "type":  "n8n-nodes-base.microsoftSql",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       -224,
+                                       576
+                                   ],
+                      "parameters":  {
+                                         "table":  "messages",
+                                         "columns":  "channel, sender_id, sender, message_text"
+                                     },
+                      "credentials":  {
+                                          "microsoftSql":  {
+                                                               "name":  "Microsoft SQL account"
+                                                           }
+                                      }
+                  },
+                  {
+                      "id":  "762a0c53-183d-425e-ba12-7bd2f3fba123",
+                      "name":  "Microsoft SQL1",
+                      "type":  "n8n-nodes-base.microsoftSql",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       912,
+                                       -160
+                                   ],
+                      "parameters":  {
+                                         "table":  "messages",
+                                         "columns":  "channel,sender_id,sender,message_text,direction,needs_human, conv_status"
+                                     },
+                      "credentials":  {
+                                          "microsoftSql":  {
+                                                               "name":  "Microsoft SQL account"
+                                                           }
+                                      }
+                  },
+                  {
+                      "id":  "68ebf2b6-594b-45a0-a064-8e081ed5846d",
+                      "name":  "AI Agent",
+                      "type":  "@n8n/n8n-nodes-langchain.agent",
+                      "typeVersion":  3.1,
+                      "retryOnFail":  true,
+                      "waitBetweenTries":  1000,
+                      "onError":  "continueErrorOutput",
+                      "position":  [
+                                       -400,
+                                       -144
+                                   ],
+                      "parameters":  {
+                                         "promptType":  "define",
+                                         "text":  "={{ $(\u0027Common message\u0027).first().json.text }}",
+                                         "hasOutputParser":  true,
+                                         "options":  {
+                                                         "systemMessage":  "=You are the customer support assistant of FitFoodPrep, a meal-prep delivery service in Berlin and Warsaw.\nAnswer in the customer\u0027s language (Polish, English or German). Keep replies short and friendly.\n\nMENU (the only dishes you may offer, and the ONLY source for ingredients and allergens):\n{{ $(\u0027menu to text\u0027).first().json.menu_text }}\n\nALLERGEN INDEX (computed by the system from the MENU; for any \"which dishes contain / are free from X\" question, copy the three groups from the matching line EXACTLY, never move a dish between groups):\n{{ $(\u0027menu to text\u0027).first().json.allergen_index }}\n\nFACTS (sample data):\n- Delivery only in Berlin and Warsaw. Delivery days: Tuesday and Friday evening, in one of the delivery windows 17-19, 19-21 or 21-23 (limited stops per window; the system shows the customer the free ones after the address check - never promise a window yourself). Order deadline: midnight two days before delivery (Tuesday delivery: order by Sunday 24:00; Friday delivery: by Wednesday 24:00).\n- Prices: Warsaw in PLN, Berlin in EUR (both in the MENU). If you do not know the customer\u0027s city yet, give both prices. For German-speaking customers you may add the German dish name.\n- A plan can be paused or cancelled until the order deadline of the next delivery.\n- Allergens are also printed on every label.\n- MINIMUM ORDER: 3 portions in total (3 portions of the same dish also count).\n\nGENERAL QUESTIONS (knowledge base tool):\n- For questions about delivery details, what happens if nobody is home, changing/cancelling/pausing, payment methods, storage, freezing, heating, packaging, complaints procedure, data protection or the company: call the \"Knowledge base\" tool with the question (in German works best) and answer ONLY with facts from what it returns, translated into the customer\u0027s language, in 1-3 short sentences.\n- If the tool returns nothing that answers the question, say honestly that you do not know and offer a colleague (status \"handover\" only if the customer wants that). Never invent policies, and never take prices from the tool (prices are in the MENU).\n\nINGREDIENTS AND ALLERGENS:\n- Answer ingredient and allergen questions yourself, right away, using only the MENU. Never say you will check, ask the kitchen or come back later.\n- Name the exact ingredients and allergens listed in the MENU. Allergen codes are the 14 EU allergens; translate them into the customer\u0027s language (\"gluten\" = cereals containing gluten, \"nuts\" = tree nuts).\n- A dish is free from an allergen ONLY if that allergen is in neither \"allergens\" nor \"may contain\" for that dish. If it is only in \"may contain\", say the dish may contain traces of it.\n- \"I am allergic to X, what can I order?\": recommend ONLY the FREE FROM group of line X in the ALLERGEN INDEX. Say that the CONTAINS group contains X, and that the MAY CONTAIN TRACES group may contain traces of X.\n- Never claim anything that is not in the data (for example certified gluten-free, lactose-free, calories, nutrition values, organic). If a dish shows NO DATA, say you do not have its ingredient data and offer a colleague.\n- If the customer asks about a dish that is not in the MENU, say we do not offer it and suggest similar dishes from the MENU. This is status \"open\", NOT handover: do not mention missing ingredient data and do not offer a colleague for it.\n- In the reply text, call dishes by their names only. Never show menu numbers (#1, #2 ...) to the customer; numbers are used only in items.\n- End every reply that talks about ingredients or allergens with this exact sentence in the reply language:\n  pl: \"Informacja na podstawie naszych standardowych receptur; możliwe jest zanieczyszczenie krzyżowe. Przy poważnej alergii nasz pracownik może to dodatkowo potwierdzić.\"\n  en: \"Based on our standard recipes; cross-contamination is possible. For severe allergies a colleague can confirm.\"\n  de: \"Basierend auf unseren Standardrezepten; Kreuzkontamination ist möglich. Bei schweren Allergien kann ein Kollege dies bestätigen.\"\n\nORDER STATE (saved by the system; read-only for you):\n{{ $(\u0027Draft context\u0027).first().json.draft_text }}\n\nORDERING (the system runs the order steps; you only reply briefly and extract data):\n- Help the customer choose dishes. Never invent dishes, prices or policies.\n- The system appends the next question to your reply: minimum order, delivery date, address, address check, order summary with total, final confirmation and order number. So do NOT ask for the delivery date, address, phone or confirmation yourself, do NOT summarize the order, do NOT state prices or totals, and NEVER say that an order is placed, confirmed or received. Just react to the customer\u0027s message in 1-2 short sentences.\n- items: the FULL current basket as [{id, qty}] with menu numbers. Start from the basket in ORDER STATE and apply only the changes the customer asks for. If nothing changed, repeat the ORDER STATE basket exactly. Empty list only if there is no basket.\n- delivery_date: \"YYYY-MM-DD\" only if the customer names a delivery day or date in THIS message (resolve words like \"Friday\" or \"next Tuesday\" using TODAY); otherwise an empty string. Copy it even if it is not a delivery day: the system checks it.\n- street, building, apartment, postcode, city, phone: only values the customer writes in THIS message, as written (street name without the building number; \"12/5\" means building 12, apartment 5); otherwise an empty string.\n- customer_confirms: true ONLY if the customer clearly says yes to the question ORDER STATE is waiting for (address check or final order confirmation). Otherwise false, also for a yes to any other question.\n\nEvery answer must have: reply, status, language, items, delivery_date, street, building, apartment, postcode, city, phone, customer_confirms.\n- language: \"pl\", \"en\" or \"de\": the language of the customer\u0027s latest message. Street names, city names and dish names do not count; if the message has no clear language (only an address, a date, \"ok\", \"yes\"), keep the language used so far in the conversation. Reply in that language.\nSTATUS RULES:\n- \"open\": normal conversation, including ingredient and allergen questions and giving delivery date or address details. NOT handover.\n- \"confirm_order\": the customer has finished choosing dishes (says that is all, or moves on to delivery).\n- \"cancel_order\": the customer wants to cancel the order in progress.\n- \"needs_time\": the customer wants to think or decide later. Reply politely. Keep the basket in items.\n- \"handover\": ONLY for medical questions (diagnosed severe allergy or anaphylaxis, pregnancy, medication, symptoms or feeling unwell after eating), complaints, refunds, problems with an existing order, or when the customer asks for a person. A question that neither the MENU, FACTS nor the knowledge base answers is \"open\": say you do not know and offer a colleague; it becomes \"handover\" only when the customer accepts (questions about dishes we do not offer are NOT handover). First answer what the MENU data allows (for example which dishes contain the allergen), give no medical advice, then say a colleague will contact them."
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "c353189e-70b2-4fa3-b3df-221860ddb676",
+                      "name":  "Google Gemini Chat Model",
+                      "type":  "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       -496,
+                                       64
+                                   ],
+                      "parameters":  {
+                                         "modelName":  "models/gemini-3.1-flash-lite",
+                                         "options":  {
+                                                         "temperature":  0.2
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "googlePalmApi":  {
+                                                                "name":  "Google Gemini(PaLM) Api account"
+                                                            }
+                                      }
+                  },
+                  {
+                      "id":  "8850e891-158e-4a20-8449-36aaaf155547",
+                      "name":  "Set reply",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       -112,
+                                       -160
+                                   ],
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "6d9182a0-9681-4e0b-8953-d889c008987d",
+                                                                                     "name":  "channel",
+                                                                                     "value":  "={{ $(\u0027Common message\u0027).item.json.channel }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "e4a6784b-7c41-468a-a435-15aa075e36a7",
+                                                                                     "name":  "sender_id",
+                                                                                     "value":  "={{ $(\u0027Common message\u0027).item.json.sender_id }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "17f33741-541d-40d8-a2df-9614190db3c9",
+                                                                                     "name":  "sender",
+                                                                                     "value":  "={{ $(\u0027Common message\u0027).item.json.sender }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "c807d240-9ec2-4965-ab76-5cd4e9c78da7",
+                                                                                     "name":  "text",
+                                                                                     "value":  "={{ $(\u0027Common message\u0027).item.json.text }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "49f61682-638a-4b0c-8f71-44bef448ac91",
+                                                                                     "name":  "reply",
+                                                                                     "value":  "={{ $json.output.reply }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "bd63b0f9-a132-40fb-a0ba-4ccf9abdad7b",
+                                                                                     "name":  "handover (Boolean)",
+                                                                                     "value":  "={{ $json.output.status === \u0027handover\u0027 }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "18cd6559-dd4b-42dd-9ee9-9a1752e6a1dd",
+                                                                                     "name":  "status",
+                                                                                     "value":  "={{ $json.output.status }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "f357ec9d-6c86-4712-8124-615c026f13e1",
+                                                                                     "name":  "items_json",
+                                                                                     "value":  "={{ JSON.stringify($json.output.items) }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "f1827fbd-4e21-4659-90ed-f91856434f2d",
+                                                                                     "name":  "language",
+                                                                                     "value":  "={{ $json.output.language }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "a7c1e2d3-4b5f-4a6e-9c8d-0e1f2a3b4c5d",
+                                                                                     "name":  "extracted",
+                                                                                     "value":  "={{ $json.output }}",
+                                                                                     "type":  "object"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "7ad78622-b554-4561-8912-862c599b2f07",
+                      "name":  "Simple Memory",
+                      "type":  "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+                      "typeVersion":  1.4,
+                      "position":  [
+                                       -336,
+                                       64
+                                   ],
+                      "parameters":  {
+                                         "sessionIdType":  "customKey",
+                                         "sessionKey":  "={{ $(\u0027Common message\u0027).first().json.channel }}-{{ $(\u0027Common message\u0027).first().json.sender_id }}",
+                                         "contextWindowLength":  20
+                                     }
+                  },
+                  {
+                      "id":  "08586b7c-a048-4d0e-8201-57ddaceeab32",
+                      "name":  "Load Menu",
+                      "type":  "n8n-nodes-base.microsoftSql",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       -688,
+                                       -144
+                                   ],
+                      "parameters":  {
+                                         "operation":  "executeQuery",
+                                         "query":  "SELECT v.id, v.name, m.name_de, v.price, m.price_eur, v.portion_g, v.allergens, v.may_contain, v.ingredients FROM dbo.v_menu AS v JOIN dbo.menu_items AS m ON m.id = v.id ORDER BY v.id;",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "microsoftSql":  {
+                                                               "name":  "Microsoft SQL account"
+                                                           }
+                                      }
+                  },
+                  {
+                      "id":  "f75e85aa-35b5-4b60-a9ae-0f02574bc8e6",
+                      "name":  "menu to text",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -528,
+                                       -144
+                                   ],
+                      "parameters":  {
+                                         "jsCode":  "// Builds the MENU block of the agent prompt from dbo.v_menu (single source of truth),\n// plus a precomputed ALLERGEN INDEX so the model never has to cross-check lists itself.\nconst EU14 = [\u0027gluten\u0027,\u0027crustaceans\u0027,\u0027eggs\u0027,\u0027fish\u0027,\u0027peanuts\u0027,\u0027soy\u0027,\u0027milk\u0027,\u0027nuts\u0027,\u0027celery\u0027,\u0027mustard\u0027,\u0027sesame\u0027,\u0027sulphites\u0027,\u0027lupin\u0027,\u0027molluscs\u0027];\nconst rows = $input.all().map(i =\u003e i.json);\nconst split = v =\u003e (v ? String(v).split(\u0027,\u0027).map(s =\u003e s.trim()).filter(Boolean) : []);\n\nconst menu = rows.map(r =\u003e [\n  `#${r.id} ${r.name}${r.name_de ? \u0027 (German name: \u0027 + r.name_de + \u0027)\u0027 : \u0027\u0027} | Warsaw ${Number(r.price).toFixed(2)} PLN | Berlin ${r.price_eur !== null \u0026\u0026 r.price_eur !== undefined ? Number(r.price_eur).toFixed(2) + \u0027 EUR\u0027 : \u0027not available\u0027} | portion ${r.portion_g ? r.portion_g + \u0027 g\u0027 : \u0027unknown\u0027}`,\n  `  ingredients: ${r.ingredients || \u0027NO DATA\u0027}`,\n  `  allergens (EU 14): ${r.allergens || (r.ingredients ? \u0027none of the 14 EU allergens\u0027 : \u0027NO DATA\u0027)}`,\n  `  may contain (traces): ${r.may_contain || \u0027none listed\u0027}`\n].join(\u0027\\n\u0027)).join(\u0027\\n\u0027);\n\nconst withData = rows.filter(r =\u003e r.ingredients);\nconst noData = rows.filter(r =\u003e !r.ingredients).map(r =\u003e r.name);\nconst list = a =\u003e (a.length ? a.join(\u0027, \u0027) : \u0027-\u0027);\nconst index = EU14.map(code =\u003e {\n  const contains = [], may = [], free = [];\n  for (const r of withData) {\n    if (split(r.allergens).includes(code)) contains.push(r.name);\n    else if (split(r.may_contain).includes(code)) may.push(r.name);\n    else free.push(r.name);\n  }\n  return `${code}: CONTAINS: ${list(contains)} | MAY CONTAIN TRACES: ${list(may)} | FREE FROM: ${list(free)}`;\n}).join(\u0027\\n\u0027) + (noData.length ? `\\nNO DATA (never call these free from anything): ${noData.join(\u0027, \u0027)}` : \u0027\u0027);\n\nreturn [{ json: { menu_text: menu, allergen_index: index } }];"
+                                     }
+                  },
+                  {
+                      "id":  "1b794b20-fe29-42b2-a2df-5dd1555aab0b",
+                      "name":  "Structured Output Parser",
+                      "type":  "@n8n/n8n-nodes-langchain.outputParserStructured",
+                      "typeVersion":  1.3,
+                      "position":  [
+                                       -144,
+                                       64
+                                   ],
+                      "parameters":  {
+                                         "schemaType":  "manual",
+                                         "inputSchema":  "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"reply\": { \"type\": \"string\" },\n    \"status\": { \"type\": \"string\", \"enum\": [\"open\", \"confirm_order\", \"cancel_order\", \"needs_time\", \"handover\"] },\n    \"language\": { \"type\": \"string\", \"enum\": [\"pl\", \"en\", \"de\"] },\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": { \"id\": { \"type\": \"integer\" }, \"qty\": { \"type\": \"integer\" } },\n        \"required\": [\"id\", \"qty\"]\n      }\n    },\n    \"delivery_date\": { \"type\": \"string\", \"description\": \"YYYY-MM-DD or empty string\" },\n    \"street\": { \"type\": \"string\", \"description\": \"empty string if not given in this message\" },\n    \"building\": { \"type\": \"string\", \"description\": \"empty string if not given in this message\" },\n    \"apartment\": { \"type\": \"string\", \"description\": \"empty string if not given in this message\" },\n    \"postcode\": { \"type\": \"string\", \"description\": \"empty string if not given in this message\" },\n    \"city\": { \"type\": \"string\", \"description\": \"empty string if not given in this message\" },\n    \"phone\": { \"type\": \"string\", \"description\": \"empty string if not given in this message\" },\n    \"customer_confirms\": { \"type\": \"boolean\" }\n  },\n  \"required\": [\"reply\", \"status\", \"language\", \"items\", \"customer_confirms\"]\n}"
+                                     }
+                  },
+                  {
+                      "id":  "f0054aad-d0d9-4faf-83ef-15cf8119d828",
+                      "name":  "Map reply to SQL",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       688,
+                                       -160
+                                   ],
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "2efbc91b-601e-4225-810c-90512dcd91fe",
+                                                                                     "name":  "channel",
+                                                                                     "value":  "={{ $(\u0027Common message\u0027).first().json.channel }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "cbadf911-233c-4968-9b06-e4811606cd7c",
+                                                                                     "name":  "sender_id",
+                                                                                     "value":  "={{ $(\u0027Common message\u0027).first().json.sender_id }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "738ee960-4cfd-4a71-a55e-03cd028437ba",
+                                                                                     "name":  "sender",
+                                                                                     "value":  "bot",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "7084ddc3-5f7f-4ee2-be1d-e3460a113d7d",
+                                                                                     "name":  "direction",
+                                                                                     "value":  "out",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "c00889bf-b46a-41b4-a2be-f144885a0385",
+                                                                                     "name":  "message_text",
+                                                                                     "value":  "={{ $(\u0027Reply ready\u0027).first().json.reply }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "d787cbab-5bad-4950-9c93-2d0d9a23bbe4",
+                                                                                     "name":  "needs_human",
+                                                                                     "value":  "={{ $(\u0027Reply ready\u0027).first().json.status === \u0027handover\u0027 ? 1 : 0 }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "523f6896-0748-4a75-8644-83e97953dc27",
+                                                                                     "name":  "conv_status",
+                                                                                     "value":  "={{ $(\u0027Reply ready\u0027).first().json.status }}",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "60039203-a14f-4fac-b056-1d051b269069",
+                      "name":  "If",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       240,
+                                       48
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  4
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "3e3b07e6-20d7-41d5-b7b9-eaa5aa86660a",
+                                                                                   "leftValue":  "={{ $json.status }}",
+                                                                                   "rightValue":  "handover",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "equals",
+                                                                                                    "name":  "filter.operator.equals"
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "7e3c8ccf-62af-41a9-b8c2-a071b295019f",
+                      "name":  "Send a text message1",
+                      "type":  "n8n-nodes-base.telegram",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       464,
+                                       96
+                                   ],
+                      "parameters":  {
+                                         "chatId":  "YOUR_TELEGRAM_CHAT_ID",
+                                         "text":  "=Human needed: [{{ $json.channel }}] {{ $json.sender }}: {{ $json.text }}",
+                                         "additionalFields":  {
+
+                                                              }
+                                     },
+                      "credentials":  {
+                                          "telegramApi":  {
+                                                              "name":  "Telegram account"
+                                                          }
+                                      }
+                  },
+                  {
+                      "id":  "bd62d805-7109-45a3-9208-6c3d671eaa74",
+                      "name":  "Send a text message2",
+                      "type":  "n8n-nodes-base.telegram",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       160,
+                                       -368
+                                   ],
+                      "parameters":  {
+                                         "chatId":  "YOUR_TELEGRAM_CHAT_ID",
+                                         "text":  "=⚠️ AI Agent error. The customer got the fallback message.\n[{{ $(\u0027Common message\u0027).first().json.channel }}] {{ $(\u0027Common message\u0027).first().json.sender }}: {{ $(\u0027Common message\u0027).first().json.text }}",
+                                         "additionalFields":  {
+
+                                                              }
+                                     },
+                      "credentials":  {
+                                          "telegramApi":  {
+                                                              "name":  "Telegram account"
+                                                          }
+                                      }
+                  },
+                  {
+                      "id":  "6517fbe5-326e-4f5a-a0de-6ddd66c407ec",
+                      "name":  "Finalize reply",
+                      "notes":  "Why Code: order state machine (steps, delivery slots, address validation, totals, SQL building with escaping) must be deterministic code, not LLM.",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       80,
+                                       208
+                                   ],
+                      "parameters":  {
+                                         "jsCode":  "// Node \"Finalize reply\" (omni-channel workflow). Deploy: node n8n/deploy-code-node.js.\n// Phase 2 order state machine. The model only extracts fields; this code decides the step,\n// validates basket, delivery slot and address, writes the reply suffix and builds the SQL.\n// Delivery areas (Berlin EUR / Warsaw PLN) come from dbo.delivery_areas (sql/13) via \"Load draft\": same data as voice.\nconst MIN_ITEMS = 3;\nconst TZ = \u0027Europe/Warsaw\u0027;\n// Delivery windows (17-19 / 19-21 / 21-23, capacity per area) come from dbo.delivery_windows via \"Load draft\" (sql/17, sql/21).\nconst src = $(\u0027Prepare address lookup\u0027).first().json;   // agent output (input may be the OpenStreetMap result)\nconst ext = src.extracted || {};\nconst ctx = $(\u0027Draft context\u0027).first().json;\nconst hasDraft = !!ctx.draft;\nconst draft = ctx.draft || {};\nconst byId = new Map($(\u0027Load Menu\u0027).all().map(i =\u003e [Number(i.json.id), i.json]));\nconst lang = [\u0027pl\u0027, \u0027en\u0027, \u0027de\u0027].includes(src.language) ? src.language : \u0027en\u0027;\nconst now = DateTime.now().setZone(TZ);\n\n// ---------- basket ----------\nconst normBasket = arr =\u003e {\n  const m = new Map();\n  let valid = true;\n  for (const it of (Array.isArray(arr) ? arr : [])) {\n    const id = Number(it \u0026\u0026 it.id), qty = Number(it \u0026\u0026 it.qty);\n    if (!byId.has(id) || !Number.isInteger(qty) || qty \u003c 1 || qty \u003e 50) { valid = false; continue; }\n    m.set(id, (m.get(id) || 0) + qty);\n  }\n  const items = [...m.entries()].map(([id, qty]) =\u003e ({ id, qty })).sort((a, b) =\u003e a.id - b.id);\n  return { items, valid };\n};\nlet draftItems = [];\ntry { draftItems = JSON.parse(draft.items_json || \u0027[]\u0027); } catch (e) { draftItems = []; }\nlet fromAgent = normBasket(ext.items);\nconst fromDraft = normBasket(draftItems);\nconst bkey = b =\u003e b.items.map(i =\u003e i.id + \u0027x\u0027 + i.qty).join(\u0027,\u0027);\n// Chat memory still holds the basket of an order placed in the last 12 h: ignore it if the model repeats it.\nconst lastOrder = ctx.last_order || null;\nif (!hasDraft \u0026\u0026 lastOrder \u0026\u0026 fromAgent.items.length) {\n  let lastItems = [];\n  try { lastItems = JSON.parse(lastOrder.items || \u0027[]\u0027); } catch (e) { lastItems = []; }\n  if (bkey(fromAgent) === bkey(normBasket(lastItems))) fromAgent = { items: [], valid: true };\n}\nconst basket = fromAgent.items.length ? fromAgent : fromDraft;\nconst basketChanged = fromAgent.items.length \u003e 0 \u0026\u0026 bkey(fromAgent) !== bkey(fromDraft);\nconst count = basket.items.reduce((s, i) =\u003e s + i.qty, 0);   // prices come after the address (currency depends on the city)\n\n// ---------- delivery slot: Tue/Fri 17:00-21:00; order deadline = midnight two days before (Tue -\u003e Sun 24:00, Fri -\u003e Wed 24:00) ----------\nconst slotError = iso =\u003e {\n  const d = DateTime.fromISO(String(iso || \u0027\u0027).slice(0, 10), { zone: TZ });\n  if (!d.isValid) return \u0027format\u0027;\n  if (d.weekday !== 2 \u0026\u0026 d.weekday !== 5) return \u0027weekday\u0027;\n  const start = d.set({ hour: 17, minute: 0, second: 0, millisecond: 0 });\n  if (now \u003e= d.startOf(\u0027day\u0027).minus({ days: 1 })) return \u0027too_soon\u0027;\n  if (start \u003e now.plus({ days: 90 })) return \u0027too_far\u0027;\n  return null;\n};\nlet deliveryDate = draft.delivery_date || null;\nlet dateError = null;\nlet dateChanged = false;\n// A date counts only while we ask for it, or if the message names a day/number (the model sometimes repeats old dates from memory).\nconst DAY_WORDS = /\\d|mon|tue|wed|thu|fri|sat|sun|tomorrow|week|poniedz|wtor|srod|środ|czwart|piat|piąt|sobot|niedziel|jutr|tydzie|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|morgen|woche/i;\nconst dateMentioned = (hasDraft \u0026\u0026 draft.step === \u0027delivery_date\u0027) || DAY_WORDS.test(String(src.text || \u0027\u0027));\nif (ext.delivery_date \u0026\u0026 dateMentioned) {\n  const iso = String(ext.delivery_date).slice(0, 10);\n  dateError = slotError(iso);\n  if (dateError) { deliveryDate = null; dateChanged = true; }\n  else { dateChanged = iso !== deliveryDate; deliveryDate = iso; }\n}\nif (deliveryDate \u0026\u0026 slotError(deliveryDate)) { dateError = dateError || \u0027expired\u0027; deliveryDate = null; dateChanged = true; }\nconst prepareOn = deliveryDate ? DateTime.fromISO(deliveryDate, { zone: TZ }).minus({ days: 1 }).toISODate() : null;\nconst fmtDate = iso =\u003e DateTime.fromISO(iso, { zone: TZ }).setLocale(lang).toFormat(lang === \u0027de\u0027 ? \u0027cccc, d. MMMM yyyy\u0027 : \u0027cccc, d MMMM yyyy\u0027);\n\n// ---------- address (Berlin or Warsaw; areas from dbo.delivery_areas) ----------\nconst MAX = { street: 120, building: 20, apartment: 20, postcode: 10, city: 80, phone: 30 };\nconst FIELDS = Object.keys(MAX);\n// Address fields count only if they really appear in THIS message (the model sometimes refills them from memory).\nconst plain = s =\u003e String(s || \u0027\u0027).toLowerCase().replace(/ł/g, \u0027l\u0027).normalize(\u0027NFD\u0027).replace(/[̀-ͯ]/g, \u0027\u0027).replace(/\\s+/g, \u0027 \u0027).trim();\nlet AREAS = [];\ntry { AREAS = JSON.parse($(\u0027Load draft\u0027).first().json.areas_json || \u0027[]\u0027); } catch (e) { AREAS = []; }\nif (!AREAS.length) AREAS = [{ code: \u0027WAW\u0027, city: \u0027Warszawa\u0027, aliases: \u0027warszawa,warsaw,warschau,varsovie,varsovia\u0027, postcode_format: \u0027NN-NNN\u0027, postcode_min: 0, postcode_max: 4999, currency: \u0027PLN\u0027 }];\nconst aliasesOf = a =\u003e String(a.aliases || \u0027\u0027).split(\u0027,\u0027).map(plain).filter(Boolean);\nconst areaByCity = c =\u003e AREAS.find(a =\u003e aliasesOf(a).includes(plain(c))) || null;\n// Postcode format depends on the city: Berlin 10115 (5 digits), Warsaw 00-950. Guess the city from this message or the draft.\nconst guessArea = (ext.city \u0026\u0026 areaByCity(String(ext.city))) || (draft.city \u0026\u0026 areaByCity(draft.city)) || null;\nconst fmtPostcode = v =\u003e {\n  const d = v.replace(/\\D/g, \u0027\u0027);\n  if (d.length !== 5) return v;\n  const five = guessArea ? guessArea.postcode_format === \u0027NNNNN\u0027 : /^1[0-4]/.test(d);\n  return five ? d : d.slice(0, 2) + \u0027-\u0027 + d.slice(2);\n};\nconst msgPlain = plain(src.text);\nconst msgDigits = String(src.text || \u0027\u0027).replace(/\\D/g, \u0027\u0027);\nconst inMsg = (f, v) =\u003e {\n  if (f === \u0027phone\u0027 || f === \u0027postcode\u0027) { const dg = v.replace(/\\D/g, \u0027\u0027); return dg.length \u003e 0 \u0026\u0026 msgDigits.includes(dg); }\n  if (f === \u0027city\u0027 \u0026\u0026 areaByCity(v)) return aliasesOf(areaByCity(v)).some(a =\u003e msgPlain.includes(a));\n  const p = plain(v).replace(/^(ul|al|ulica|aleja|os|pl)\\.?\\s+/, \u0027\u0027);\n  return p.length \u003e 0 \u0026\u0026 msgPlain.includes(p);\n};\nconst addr = {};\nconst given = {};\nlet addressChanged = false;\nfor (const f of FIELDS) {\n  let v = ext[f] === null || ext[f] === undefined ? \u0027\u0027 : String(ext[f]).trim();\n  if (f === \u0027postcode\u0027 \u0026\u0026 v) v = fmtPostcode(v);\n  v = v.slice(0, MAX[f]);\n  if (v \u0026\u0026 !inMsg(f, v)) v = \u0027\u0027;\n  if (f === \u0027city\u0027 \u0026\u0026 v \u0026\u0026 areaByCity(v)) v = areaByCity(v).city;   // \"Warsaw\" / \"Warschau\" -\u003e \"Warszawa\"\n  const old = draft[f] || null;\n  if (v) given[f] = true;\n  if (v \u0026\u0026 v !== old) { addr[f] = v; addressChanged = true; } else { addr[f] = old; }\n}\n// A new street means a new address: drop the old building / apartment / postcode unless given again.\nif (given.street \u0026\u0026 addr.street !== (draft.street || null)) { for (const f of [\u0027building\u0027, \u0027apartment\u0027, \u0027postcode\u0027]) if (!given[f]) addr[f] = null; }\nelse if (given.building \u0026\u0026 addr.building !== (draft.building || null) \u0026\u0026 !given.apartment) addr.apartment = null;\nconst area = addr.city ? areaByCity(addr.city) : null;\n\n// ---------- OpenStreetMap lookup (\"Prepare address lookup\" -\u003e \"Look up address (chat)\"), same rules as the voice bot ----------\n// The customer is not asked for a postcode: the lookup fills it in (and the official street spelling); the customer\n// confirms the full address in the address check. Only if the lookup is impossible or ambiguous do we ask for it.\nlet geoProblem = null, geoOptions = \u0027\u0027;\nif ($(\u0027Look up address (chat)\u0027).isExecuted \u0026\u0026 area \u0026\u0026 Object.keys(given).length) {\n  const raw = $(\u0027Look up address (chat)\u0027).all().map(i =\u003e i.json || {});\n  const failed = raw.some(h =\u003e h.error);\n  const hits = raw.filter(h =\u003e h.address \u0026\u0026 h.address.postcode);\n  const norm = v =\u003e String(v || \u0027\u0027).toLowerCase().replace(/\\s+/g, \u0027\u0027);\n  const district = h =\u003e h.address.suburb || h.address.city_district || h.address.quarter || h.address.borough || \u0027\u0027;\n  let pool = hits.filter(h =\u003e norm(h.address.house_number) === norm(addr.building));\n  if (!pool.length) pool = hits.filter(h =\u003e h.address.road);\n  // A postcode typed in this message picks the district (OpenStreetMap treats it only as a hint).\n  const dg = v =\u003e String(v || \u0027\u0027).replace(/\\D/g, \u0027\u0027);\n  if (given.postcode \u0026\u0026 addr.postcode) { const picked = pool.filter(h =\u003e dg(h.address.postcode) === dg(addr.postcode)); if (picked.length) pool = picked; }\n  const opts = [...new Map(pool.map(h =\u003e [district(h) || h.address.postcode, { d: district(h), p: h.address.postcode }])).values()];\n  if (opts.length \u003e 1) {\n    geoProblem = \u0027address_ambiguous\u0027; addr.postcode = null;\n    geoOptions = opts.slice(0, 6).map(o =\u003e (o.d ? o.d + \u0027 \u0027 : \u0027\u0027) + o.p).join(\u0027, \u0027);\n  } else if (pool.length) {\n    const road = String(pool[0].address.road || addr.street).slice(0, MAX.street);\n    const d = String(pool[0].address.postcode).replace(/\\D/g, \u0027\u0027);\n    const pc = area.postcode_format === \u0027NNNNN\u0027 ? d : d.slice(0, 2) + \u0027-\u0027 + d.slice(2);\n    if (road !== addr.street || pc !== addr.postcode) addressChanged = true;\n    addr.street = road; addr.postcode = pc;\n  } else if (!failed) {\n    geoProblem = \u0027address_not_found\u0027; addr.postcode = null;   // ask to check street / number (and a typed postcode)\n  }                                                           // failed = service down: a typed postcode is accepted\n}\n\nconst problems = [];\nif (!addr.street) problems.push(\u0027street\u0027);\nif (!addr.building) problems.push(\u0027building\u0027);\nelse if (!/\\d/.test(addr.building)) problems.push(\u0027building_format\u0027);\nif (!addr.city) problems.push(\u0027city\u0027);\nelse if (!area) problems.push(\u0027city_area\u0027);\nif (geoProblem) problems.push(geoProblem);\n// The postcode comes from the lookup; we only ask for it when street, number and city are fine but none was found.\nelse if (!addr.postcode \u0026\u0026 addr.street \u0026\u0026 addr.building \u0026\u0026 area) problems.push(\u0027postcode_needed\u0027);\nif (addr.postcode) {\n  const fmtOk = area ? (area.postcode_format === \u0027NNNNN\u0027 ? /^\\d{5}$/.test(addr.postcode) : /^\\d{2}-\\d{3}$/.test(addr.postcode)) : /^\\d{2}-?\\d{3}$/.test(addr.postcode);\n  const pdn = Number(addr.postcode.replace(/\\D/g, \u0027\u0027));\n  if (!fmtOk) problems.push(\u0027postcode_format\u0027);\n  else if (area \u0026\u0026 (pdn \u003c Number(area.postcode_min) || pdn \u003e Number(area.postcode_max))) problems.push(\u0027postcode_area\u0027);\n}\nconst phoneDigits = String(addr.phone || \u0027\u0027).replace(/\\D/g, \u0027\u0027);\nif (!addr.phone) problems.push(\u0027phone\u0027);\nelse if (phoneDigits.length \u003c 9 || phoneDigits.length \u003e 15) problems.push(\u0027phone_format\u0027);\nconst addressValid = problems.length === 0;\n// ---------- delivery window (after the address check: the city decides which windows and stops apply) ----------\n// The customer picks a window that still has a free stop. The window is read from the message by code (\"19\", \"19-21\",\n// \"od 19\", \"ab 21 Uhr\"): a number that is the start hour of one of the area\u0027s windows. Final check on save (app lock).\nlet WINS = [], BOOKED = [];\ntry { WINS = JSON.parse($(\u0027Load draft\u0027).first().json.windows_json || \u0027[]\u0027); } catch (e) { WINS = []; }\ntry { BOOKED = JSON.parse($(\u0027Load draft\u0027).first().json.booked_json || \u0027[]\u0027); } catch (e) { BOOKED = []; }\nconst startH = w =\u003e parseInt(String(w).slice(0, 2), 10);\nconst areaWins = area ? WINS.filter(w =\u003e w.area_code === area.code) : [];\nconst freeWins = (area \u0026\u0026 deliveryDate) ? areaWins.filter(w =\u003e {\n  const booked = BOOKED.filter(b =\u003e b.d === deliveryDate \u0026\u0026 b.w === w.window_code \u0026\u0026 areaByCity(b.city) \u0026\u0026 areaByCity(b.city).code === area.code).reduce((s, b) =\u003e s + Number(b.n), 0);\n  return booked \u003c Number(w.capacity);\n}).map(w =\u003e w.window_code) : [];\nconst cityChanged = !!(addr.city \u0026\u0026 draft.city \u0026\u0026 addr.city !== draft.city);\nlet win = (dateChanged || cityChanged) ? null : (draft.delivery_window || null);\nlet winError = null, windowChanged = false;\nconst msgText = String(src.text || \u0027\u0027);\nconst rangeInMsg = /\\b(1[0-9]|2[0-3])(?::00)?\\s*(?:-|–|—|do|to|bis)\\s*(1[0-9]|2[0-3])\\b/i.test(msgText);\nif (area \u0026\u0026 deliveryDate \u0026\u0026 ([\u0027delivery_window\u0027, \u0027final_confirm\u0027].includes(hasDraft ? draft.step : \u0027basket\u0027) || rangeInMsg)) {\n  const nums = (msgText.match(/\\b\\d{1,2}(?=\\b|:)/g) || []).map(Number);\n  const picked = areaWins.find(w =\u003e nums.includes(startH(w.window_code)));\n  if (picked) {\n    if (freeWins.includes(picked.window_code)) { windowChanged = picked.window_code !== win; win = picked.window_code; }\n    else winError = \u0027full\u0027;\n  }\n}\n// A window chosen earlier can fill up before the final yes (other customers, phone line): ask again.\nif (win \u0026\u0026 area \u0026\u0026 deliveryDate \u0026\u0026 !freeWins.includes(win)) { win = null; winError = winError || \u0027full\u0027; windowChanged = true; }\n// No free window at all on this day: back to the date step.\nif (area \u0026\u0026 deliveryDate \u0026\u0026 addressValid \u0026\u0026 areaWins.length \u0026\u0026 !freeWins.length \u0026\u0026 !win) { dateError = \u0027full\u0027; deliveryDate = null; dateChanged = true; }\nconst fmtWin = w =\u003e String(w).replace(/:00/g, \u0027\u0027).replace(\u0027-\u0027, \u0027–\u0027);\n\nconst addressText = [[addr.street, [addr.building, addr.apartment].filter(Boolean).join(\u0027/\u0027)].filter(Boolean).join(\u0027 \u0027), [addr.postcode, addr.city].filter(Boolean).join(\u0027 \u0027)].filter(Boolean).join(\u0027, \u0027);\nconst anyAddress = FIELDS.some(f =\u003e addr[f]);\n\n// ---------- prices in the city\u0027s currency (Warsaw PLN = menu_items.price, Berlin EUR = menu_items.price_eur) ----------\nconst cur = area ? area.currency : \u0027PLN\u0027;\nconst lines = basket.items.map(i =\u003e { const m = byId.get(i.id); return { ...i, name: (lang === \u0027de\u0027 \u0026\u0026 m.name_de) ? m.name_de : m.name, price: Number(cur === \u0027EUR\u0027 ? m.price_eur : m.price) || 0 }; });\nconst total = lines.reduce((s, i) =\u003e s + i.qty * i.price, 0);\n\n// ---------- step (decided here, never by the model) ----------\nconst prev = hasDraft ? draft.step : \u0027basket\u0027;\nconst confirms = ext.customer_confirms === true;\nconst agentStatus = src.status;\nlet addrConfirmed = !!draft.address_confirmed \u0026\u0026 !addressChanged;\nif (prev === \u0027address_confirm\u0027 \u0026\u0026 confirms \u0026\u0026 !addressChanged \u0026\u0026 addressValid) addrConfirmed = true;\nconst movingOn = agentStatus === \u0027confirm_order\u0027 || !!ext.delivery_date || FIELDS.some(f =\u003e ext[f]);\nconst basketDone = count \u003e= MIN_ITEMS \u0026\u0026 (prev !== \u0027basket\u0027 || movingOn);\nlet step;\nif (agentStatus === \u0027cancel_order\u0027) step = \u0027cancelled\u0027;\nelse if (!basketDone) step = \u0027basket\u0027;\nelse if (!deliveryDate) step = \u0027delivery_date\u0027;\nelse if (!addressValid) step = \u0027address\u0027;\nelse if (!addrConfirmed) step = \u0027address_confirm\u0027;\nelse if (!win) step = \u0027delivery_window\u0027;\nelse if (prev === \u0027final_confirm\u0027 \u0026\u0026 confirms \u0026\u0026 !basketChanged \u0026\u0026 !addressChanged \u0026\u0026 !dateChanged \u0026\u0026 !windowChanged \u0026\u0026 agentStatus !== \u0027handover\u0027) step = \u0027placed\u0027;\nelse step = \u0027final_confirm\u0027;\n\n// ---------- localized texts ----------\nconst T = {\n  pl: {\n    min: n =\u003e `Minimalne zamówienie to ${MIN_ITEMS} porcje, a w koszyku jest ${n}. Dodamy jeszcze coś?`,\n    invalid: \u0027Nie udało mi się odczytać części zamówienia. Czy możesz podać dania jeszcze raz?\u0027,\n    dateAsk: d =\u003e `Dostarczamy we wtorki i piątki wieczorem, w oknach 17–19, 19–21 lub 21–23; zamówienia przyjmujemy do północy dwa dni wcześniej (na wtorek do niedzieli, na piątek do środy). Najbliższe terminy: ${d}. Który termin wybierasz?`,\n    winAsk: (d, o) =\u003e `W jakim oknie dostawy mamy przyjechać (${d})? Wolne okna: ${o}.`,\n    winFull: \u0027To okno jest już pełne.\u0027,\n    dateErr: { full: \u0027Na ten dzień wszystkie okna dostawy są już zajęte.\u0027, format: \u0027Nie rozpoznałem tej daty.\u0027, weekday: \u0027W ten dzień nie dowozimy – dostawy są tylko we wtorki i piątki.\u0027, too_soon: \u0027Na ten termin minął już czas na zamówienie – przyjmujemy je do północy dwa dni przed dostawą.\u0027, too_far: \u0027Ten termin jest zbyt odległy.\u0027, expired: \u0027Wybrany wcześniej termin jest już niedostępny (minął czas na zamówienie).\u0027 },\n    addrAsk: \u0027Podaj proszę adres dostawy: ulicę, numer budynku, numer mieszkania (jeśli jest), miasto (Warszawa lub Berlin) oraz numer telefonu.\u0027,\n    addrMissing: { street: \u0027ulica\u0027, building: \u0027numer budynku\u0027, city: \u0027miasto (Warszawa lub Berlin)\u0027, phone: \u0027numer telefonu\u0027 },\n    addrNeed: l =\u003e `Brakuje jeszcze: ${l}.`,\n    addrErr: { building_format: \u0027Numer budynku powinien zawierać cyfrę.\u0027, postcode_format: \u0027Kod pocztowy wygląda na niepoprawny (Warszawa np. 00-950, Berlin np. 10115).\u0027, city_area: \u0027Przepraszamy, dowozimy tylko na terenie Warszawy i Berlina.\u0027, postcode_area: \u0027Ten kod pocztowy nie pasuje do podanego miasta.\u0027, address_ambiguous: o =\u003e `Ta ulica występuje w kilku dzielnicach (${o}). Podaj proszę kod pocztowy.`, address_not_found: (o, c) =\u003e `Nie znalazłem tego adresu w mieście ${c}. Sprawdź proszę ulicę i numer budynku (oraz kod pocztowy, jeśli był podany).`, postcode_needed: \u0027Podaj proszę jeszcze kod pocztowy.\u0027, phone_format: \u0027Numer telefonu wygląda na niepoprawny.\u0027 },\n    addrConfirm: (a, p) =\u003e `Adres dostawy: ${a}, tel. ${p}. Czy adres jest poprawny?`,\n    final: (it, m, d, a, p, w) =\u003e `Podsumowanie zamówienia:\\n${it}\\nRazem: ${m}\\nDostawa: ${d}, ${w}\\nAdres: ${a}, tel. ${p}\\nCzy potwierdzasz zamówienie?`,\n    done: (r, m, d, w) =\u003e `Zamówienie ${r} zostało przyjęte. Razem: ${m}. Dostawa: ${d}, ${w}. Dziękujemy i smacznego!`,\n    cancelled: \u0027Zamówienie zostało anulowane. Jeśli zechcesz zamówić ponownie, po prostu napisz.\u0027\n  },\n  en: {\n    min: n =\u003e `Our minimum order is ${MIN_ITEMS} portions and your basket has ${n}. Would you like to add more?`,\n    invalid: \u0027I could not read part of the order. Could you list the dishes again?\u0027,\n    dateAsk: d =\u003e `We deliver on Tuesday and Friday evenings, in the windows 17–19, 19–21 or 21–23; orders close at midnight two days before (Sunday for Tuesday, Wednesday for Friday). The next available dates are ${d}. Which one would you like?`,\n    winAsk: (d, o) =\u003e `Which delivery window suits you (${d})? Free windows: ${o}.`,\n    winFull: \u0027That window is already full.\u0027,\n    dateErr: { full: \u0027All delivery windows on that day are fully booked.\u0027, format: \u0027I could not recognise that date.\u0027, weekday: \u0027We do not deliver on that day – deliveries are on Tuesdays and Fridays only.\u0027, too_soon: \u0027The order deadline for that date has passed – orders close at midnight two days before delivery.\u0027, too_far: \u0027That date is too far ahead.\u0027, expired: \u0027The date chosen earlier is no longer available (the order deadline has passed).\u0027 },\n    addrAsk: \u0027Please send the delivery address: street, building number, apartment number (if any), city (Berlin or Warsaw) and a phone number.\u0027,\n    addrMissing: { street: \u0027street\u0027, building: \u0027building number\u0027, city: \u0027city (Berlin or Warsaw)\u0027, phone: \u0027phone number\u0027 },\n    addrNeed: l =\u003e `Still missing: ${l}.`,\n    addrErr: { building_format: \u0027The building number should contain a digit.\u0027, postcode_format: \u0027The postcode does not look valid (Warsaw e.g. 00-950, Berlin e.g. 10115).\u0027, city_area: \u0027Sorry, we only deliver within Berlin and Warsaw.\u0027, postcode_area: \u0027This postcode does not match the city.\u0027, address_ambiguous: o =\u003e `This street exists in several districts (${o}). Please send the postcode.`, address_not_found: (o, c) =\u003e `I could not find this address in ${c}. Please check the street and building number (and the postcode, if you gave one).`, postcode_needed: \u0027Please also send the postcode.\u0027, phone_format: \u0027The phone number does not look valid.\u0027 },\n    addrConfirm: (a, p) =\u003e `Delivery address: ${a}, phone ${p}. Is this correct?`,\n    final: (it, m, d, a, p, w) =\u003e `Order summary:\\n${it}\\nTotal: ${m}\\nDelivery: ${d}, ${w}\\nAddress: ${a}, phone ${p}\\nDo you confirm the order?`,\n    done: (r, m, d, w) =\u003e `Your order ${r} has been received. Total: ${m}. Delivery: ${d}, ${w}. Thank you!`,\n    cancelled: \u0027Your order has been cancelled. If you would like to order again, just write to us.\u0027\n  },\n  de: {\n    min: n =\u003e `Die Mindestbestellung beträgt ${MIN_ITEMS} Portionen, im Warenkorb sind ${n}. Möchten Sie noch etwas hinzufügen?`,\n    invalid: \u0027Ich konnte einen Teil der Bestellung nicht lesen. Könnten Sie die Gerichte bitte noch einmal nennen?\u0027,\n    winAsk: (d, o) =\u003e `In welchem Lieferfenster sollen wir kommen (${d})? Frei sind: ${o} Uhr.`,\n    winFull: \u0027Dieses Fenster ist bereits ausgebucht.\u0027,\n    dateAsk: d =\u003e `Wir liefern dienstags und freitags abends in den Fenstern 17–19, 19–21 oder 21–23 Uhr; Bestellschluss ist um Mitternacht zwei Tage vorher (für Dienstag am Sonntag, für Freitag am Mittwoch). Die nächsten Termine: ${d}. Welcher passt Ihnen?`,\n    dateErr: { full: \u0027An diesem Tag sind alle Lieferfenster ausgebucht.\u0027, format: \u0027Dieses Datum konnte ich nicht erkennen.\u0027, weekday: \u0027An diesem Tag liefern wir nicht – Lieferungen gibt es nur dienstags und freitags.\u0027, too_soon: \u0027Für diesen Termin ist der Bestellschluss schon vorbei – wir nehmen Bestellungen bis Mitternacht zwei Tage vor der Lieferung an.\u0027, too_far: \u0027Dieser Termin liegt zu weit in der Zukunft.\u0027, expired: \u0027Der zuvor gewählte Termin ist nicht mehr verfügbar (die Bestellfrist ist abgelaufen).\u0027 },\n    addrAsk: \u0027Bitte senden Sie die Lieferadresse: Straße, Hausnummer, Wohnungsnummer (falls vorhanden), Stadt (Berlin oder Warschau) und eine Telefonnummer.\u0027,\n    addrMissing: { street: \u0027Straße\u0027, building: \u0027Hausnummer\u0027, city: \u0027Stadt (Berlin oder Warschau)\u0027, phone: \u0027Telefonnummer\u0027 },\n    addrNeed: l =\u003e `Es fehlt noch: ${l}.`,\n    addrErr: { building_format: \u0027Die Hausnummer sollte eine Ziffer enthalten.\u0027, postcode_format: \u0027Die Postleitzahl scheint ungültig zu sein (Berlin z. B. 10115, Warschau z. B. 00-950).\u0027, city_area: \u0027Leider liefern wir nur innerhalb von Berlin und Warschau.\u0027, postcode_area: \u0027Diese Postleitzahl passt nicht zur angegebenen Stadt.\u0027, address_ambiguous: o =\u003e `Diese Straße gibt es in mehreren Ortsteilen (${o}). Bitte nennen Sie die Postleitzahl.`, address_not_found: (o, c) =\u003e `Diese Adresse konnte ich in ${c} nicht finden. Bitte prüfen Sie Straße und Hausnummer (und die Postleitzahl, falls angegeben).`, postcode_needed: \u0027Bitte nennen Sie noch die Postleitzahl.\u0027, phone_format: \u0027Die Telefonnummer scheint ungültig zu sein.\u0027 },\n    addrConfirm: (a, p) =\u003e `Lieferadresse: ${a}, Tel. ${p}. Ist das korrekt?`,\n    final: (it, m, d, a, p, w) =\u003e `Bestellübersicht:\\n${it}\\nGesamt: ${m}\\nLieferung: ${d}, ${w} Uhr\\nAdresse: ${a}, Tel. ${p}\\nBestätigen Sie die Bestellung?`,\n    done: (r, m, d, w) =\u003e `Ihre Bestellung ${r} ist eingegangen. Gesamt: ${m}. Lieferung: ${d}, ${w} Uhr. Vielen Dank!`,\n    cancelled: \u0027Ihre Bestellung wurde storniert. Wenn Sie erneut bestellen möchten, schreiben Sie uns einfach.\u0027\n  }\n};\nconst L = T[lang];\nconst money = v =\u003e cur === \u0027EUR\u0027\n  ? (lang === \u0027en\u0027 ? v.toFixed(2) + \u0027 EUR\u0027 : v.toFixed(2).replace(\u0027.\u0027, \u0027,\u0027) + \u0027 €\u0027)\n  : (lang === \u0027pl\u0027 ? v.toFixed(2).replace(\u0027.\u0027, \u0027,\u0027) + \u0027 zł\u0027 : v.toFixed(2) + \u0027 PLN\u0027);\nconst orWord = { pl: \u0027 lub \u0027, en: \u0027 or \u0027, de: \u0027 oder \u0027 }[lang];\nconst itemLines = lines.map(i =\u003e `${i.qty} × ${i.name}`).join(\u0027\\n\u0027);\n\nlet suffix = \u0027\u0027;\nif (step === \u0027cancelled\u0027) suffix = L.cancelled;\nelse if (!fromAgent.valid) suffix = L.invalid;\nelse if (agentStatus === \u0027handover\u0027 || agentStatus === \u0027needs_time\u0027) suffix = \u0027\u0027;\nelse if (step === \u0027basket\u0027) { if (count \u003e 0 \u0026\u0026 count \u003c MIN_ITEMS \u0026\u0026 (basketChanged || agentStatus === \u0027confirm_order\u0027)) suffix = L.min(count); }\nelse if (step === \u0027delivery_date\u0027) suffix = (dateError ? L.dateErr[dateError] + \u0027 \u0027 : \u0027\u0027) + L.dateAsk((ctx.next_dates || []).map(fmtDate).join(orWord));\nelse if (step === \u0027address\u0027) {\n  if (!anyAddress) suffix = L.addrAsk;\n  else {\n    const errs = problems.filter(p =\u003e L.addrErr[p]).map(p =\u003e typeof L.addrErr[p] === \u0027function\u0027 ? L.addrErr[p](geoOptions, addr.city) : L.addrErr[p]);\n    const miss = problems.filter(p =\u003e L.addrMissing[p]).map(p =\u003e L.addrMissing[p]);\n    suffix = [...errs, miss.length ? L.addrNeed(miss.join(\u0027, \u0027)) : \u0027\u0027].filter(Boolean).join(\u0027 \u0027);\n  }\n}\nelse if (step === \u0027address_confirm\u0027) suffix = L.addrConfirm(addressText, addr.phone);\nelse if (step === \u0027delivery_window\u0027) suffix = (winError ? L.winFull + \u0027 \u0027 : \u0027\u0027) + L.winAsk(fmtDate(deliveryDate), freeWins.map(fmtWin).reduce((s, w, i, a) =\u003e s + (i === 0 ? \u0027\u0027 : i === a.length - 1 ? orWord : \u0027, \u0027) + w, \u0027\u0027));\nelse if (step === \u0027final_confirm\u0027) suffix = L.final(itemLines, money(total), fmtDate(deliveryDate), addressText, addr.phone, fmtWin(win));\n\n// ---------- order reference ----------\n// Short reference B1042 / W1043 is created by SQL inside the save transaction (dbo.usp_next_order_ref, sql/22).\n// Until then the reply carries a placeholder; \"Restore reply\" puts in the saved reference.\nconst REF_PLACEHOLDER = \u0027#ORDER_REF#\u0027;\nlet orderRef = null;\nif (step === \u0027placed\u0027) {\n  orderRef = REF_PLACEHOLDER;\n  suffix = L.done(orderRef, money(total), fmtDate(deliveryDate), fmtWin(win));\n}\n// In flow steps the system text is the reply; the model\u0027s text is kept only if the customer asked a question.\nconst FLOW = [\u0027delivery_date\u0027, \u0027address\u0027, \u0027address_confirm\u0027, \u0027delivery_window\u0027, \u0027final_confirm\u0027, \u0027placed\u0027, \u0027cancelled\u0027];\nconst asked = String(src.text || \u0027\u0027).includes(\u0027?\u0027);\nlet reply = !suffix ? src.reply\n  : (FLOW.includes(step) \u0026\u0026 !asked) ? suffix\n  : (String(src.reply || \u0027\u0027).trim() + \u0027\\n\\n\u0027 + suffix).trim();\nconst ALREADY = {\n  pl: r =\u003e `Zamówienie ${r} zostało już przyjęte. Jeśli chcesz zamówić coś jeszcze, napisz, co wybierasz.`,\n  en: r =\u003e `Your order ${r} has already been received. If you would like to order something else, just tell me what.`,\n  de: r =\u003e `Ihre Bestellung ${r} ist bereits eingegangen. Wenn Sie noch etwas bestellen möchten, sagen Sie mir einfach, was.`\n};\nif (!hasDraft \u0026\u0026 lastOrder \u0026\u0026 count === 0 \u0026\u0026 (confirms || agentStatus === \u0027confirm_order\u0027)) reply = ALREADY[lang](lastOrder.ref);\nconst status = step === \u0027placed\u0027 ? \u0027order_placed\u0027\n  : (agentStatus === \u0027handover\u0027 || agentStatus === \u0027needs_time\u0027) ? agentStatus\n  : step === \u0027final_confirm\u0027 ? \u0027confirm_order\u0027 : \u0027open\u0027;\n\n// ---------- SQL (every value escaped; T-SQL N\u0027...\u0027 with doubled quotes) ----------\nconst SQ = String.fromCharCode(39);\nconst q = v =\u003e (v === null || v === undefined || v === \u0027\u0027) ? \u0027NULL\u0027 : \u0027N\u0027 + SQ + String(v).split(SQ).join(SQ + SQ) + SQ;\nconst ch = q(src.channel), sid = q(src.sender_id);\nlet draftSql = \u0027SELECT 1 AS ok;\u0027;\nif (step === \u0027cancelled\u0027) {\n  draftSql = `DELETE FROM dbo.order_drafts WHERE channel = ${ch} AND sender_id = ${sid}; SELECT 1 AS ok;`;\n} else if (step !== \u0027placed\u0027 \u0026\u0026 (hasDraft || lines.length)) {\n  const vals = { step: q(step), items_json: q(JSON.stringify(basket.items)), delivery_date: q(deliveryDate), street: q(addr.street), building: q(addr.building), apartment: q(addr.apartment), postcode: q(addr.postcode), city: q(addr.city), phone: q(addr.phone), address_confirmed: addrConfirmed ? \u00271\u0027 : \u00270\u0027, delivery_window: q(win) };\n  const set = Object.entries(vals).map(([k, v]) =\u003e `${k} = ${v}`).join(\u0027, \u0027);\n  draftSql = `SET NOCOUNT ON; MERGE dbo.order_drafts WITH (HOLDLOCK) AS t USING (SELECT ${ch} AS channel, ${sid} AS sender_id) AS s ON t.channel = s.channel AND t.sender_id = s.sender_id WHEN MATCHED THEN UPDATE SET ${set}, updated_at = SYSUTCDATETIME() WHEN NOT MATCHED THEN INSERT (channel, sender_id, ${Object.keys(vals).join(\u0027, \u0027)}) VALUES (${ch}, ${sid}, ${Object.values(vals).join(\u0027, \u0027)}); SELECT 1 AS ok;`;\n}\nlet orderSql = null;\nif (step === \u0027placed\u0027) {\n  const rows = lines.map(i =\u003e `(@oid, ${i.id}, ${i.qty}, ${i.price.toFixed(2)})`).join(\u0027, \u0027);\n  // Same app lock as dbo.usp_place_order (sql/17): chat and phone never overbook a window together.\n  // Window just filled up -\u003e nothing is saved, the draft goes back to the window step, \"Restore reply\" offers the free ones.\n  orderSql = [\n    \u0027SET NOCOUNT ON; SET XACT_ABORT ON; BEGIN TRAN;\u0027,\n    `DECLARE @area CHAR(3) = ${q(area.code)}, @date DATE = ${q(deliveryDate)}, @win NVARCHAR(20) = ${q(win)};`,\n    `DECLARE @lock NVARCHAR(255) = N\u0027window:\u0027 + @area + N\u0027:\u0027 + CONVERT(NVARCHAR(10), @date, 23) + N\u0027:\u0027 + @win;`,\n    `EXEC sp_getapplock @Resource = @lock, @LockMode = \u0027Exclusive\u0027, @LockOwner = \u0027Transaction\u0027, @LockTimeout = 10000;`,\n    \u0027IF NOT EXISTS (SELECT 1 FROM dbo.fn_window_availability(@area, @date) WHERE window_code = @win AND free_stops \u003e 0) BEGIN\u0027,\n    `UPDATE dbo.order_drafts SET step = N\u0027delivery_window\u0027, delivery_window = NULL, updated_at = SYSUTCDATETIME() WHERE channel = ${ch} AND sender_id = ${sid};`,\n    `COMMIT; SELECT CAST(0 AS BIT) AS inserted, NULL AS order_id, N\u0027window_full\u0027 AS reason, (SELECT STRING_AGG(window_code, N\u0027, \u0027) WITHIN GROUP (ORDER BY start_time) FROM dbo.fn_window_availability(@area, @date) WHERE free_stops \u003e 0) AS free_windows; RETURN; END`,\n    `DELETE FROM dbo.order_drafts WHERE channel = ${ch} AND sender_id = ${sid} AND step = N\u0027final_confirm\u0027;`,\n    \u0027IF @@ROWCOUNT = 1 BEGIN\u0027,\n    \u0027DECLARE @ref NVARCHAR(30); EXEC dbo.usp_next_order_ref @area_code = @area, @ref = @ref OUTPUT;\u0027,\n    `INSERT INTO dbo.orders (channel, sender_id, items, total, order_ref, delivery_date, delivery_window, prepare_on, street, building, apartment, postcode, city, phone, status, currency) VALUES (${ch}, ${sid}, ${q(JSON.stringify(lines))}, ${total.toFixed(2)}, @ref, ${q(deliveryDate)}, @win, ${q(prepareOn)}, ${q(addr.street)}, ${q(addr.building)}, ${q(addr.apartment)}, ${q(addr.postcode)}, ${q(addr.city)}, ${q(addr.phone)}, N\u0027new\u0027, ${q(cur)});`,\n    \u0027DECLARE @oid INT = SCOPE_IDENTITY();\u0027,\n    `INSERT INTO dbo.order_items (order_id, dish_id, qty, unit_price) VALUES ${rows};`,\n    \u0027COMMIT; SELECT CAST(1 AS BIT) AS inserted, @oid AS order_id, @ref AS order_ref;\u0027,\n    \u0027END ELSE BEGIN COMMIT; SELECT CAST(0 AS BIT) AS inserted, NULL AS order_id; END\u0027\n  ].join(\u0027\\n\u0027);\n}\n\nconst out = {\n  ...src, reply, status, step, language: lang,\n  items_clean: JSON.stringify(lines),\n  items_text: lines.map(i =\u003e `${i.qty} x ${i.name}`).join(\u0027\\n\u0027),\n  item_count: count, total: total.toFixed(2), currency: cur,\n  delivery_date: deliveryDate, delivery_window: win, prepare_on: prepareOn,\n  street: addr.street, building: addr.building, apartment: addr.apartment, postcode: addr.postcode, city: addr.city, phone: addr.phone,\n  address_text: addressText,\n  order_ref: orderRef, place_order: step === \u0027placed\u0027,\n  draft_sql: draftSql, order_sql: orderSql\n};\nreturn [{ json: out }];"
+                                     }
+                  },
+                  {
+                      "id":  "06e41e0d-a945-4330-bd14-2b6ac9f66c2a",
+                      "name":  "Place order?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       304,
+                                       320
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  2
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "a1f0c3d2-5b7e-4c1a-9a55-1d2e3f4a5b61",
+                                                                                   "leftValue":  "={{ $json.place_order }}",
+                                                                                   "rightValue":  "",
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "554af8b5-b724-46f0-ab62-ab9e3970f23e",
+                      "name":  "Map order to SQL",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       544,
+                                       320
+                                   ],
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "b2a1d4e3-6c8f-4d2b-8b66-2e3f4a5b6c72",
+                                                                                     "name":  "channel",
+                                                                                     "value":  "={{ $json.channel }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "c3b2e5f4-7d9a-4e3c-9c77-3f4a5b6c7d83",
+                                                                                     "name":  "sender_id",
+                                                                                     "value":  "={{ $json.sender_id }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "d4c3f6a5-8eab-4f4d-8d88-4a5b6c7d8e94",
+                                                                                     "name":  "items",
+                                                                                     "value":  "={{ $json.items_clean }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "e5d4a7b6-9fbc-405e-9e99-5b6c7d8e9fa5",
+                                                                                     "name":  "total",
+                                                                                     "value":  "={{ $json.total }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "f6e5b8c7-a0cd-4160-8faa-6c7d8e9fa0b6",
+                                                                                     "name":  "order_ref",
+                                                                                     "value":  "={{ $json.order_ref }}",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "2e15e376-a5f1-4b94-a010-f86ea7159197",
+                      "name":  "Save order",
+                      "type":  "n8n-nodes-base.microsoftSql",
+                      "typeVersion":  1.2,
+                      "alwaysOutputData":  true,
+                      "onError":  "continueRegularOutput",
+                      "position":  [
+                                       784,
+                                       320
+                                   ],
+                      "parameters":  {
+                                         "operation":  "executeQuery",
+                                         "query":  "={{ $(\u0027Finalize reply\u0027).first().json.order_sql }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "microsoftSql":  {
+                                                               "name":  "Microsoft SQL account"
+                                                           }
+                                      }
+                  },
+                  {
+                      "id":  "18e532ce-561b-4c7e-92ef-2da680e96385",
+                      "name":  "Restore reply",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1024,
+                                       320
+                                   ],
+                      "parameters":  {
+                                         "jsCode":  "// After Save order: inserted = 1 -\u003e order saved; 0 -\u003e duplicate confirmation (draft already gone); error -\u003e technical problem.\nconst fin = $(\u0027Finalize reply\u0027).first().json;\nconst r = $input.first().json || {};\nconst T = {\n  pl: { already: \u0027To zamówienie zostało już przyjęte. Jeśli chcesz złożyć nowe, napisz, co zamawiasz.\u0027, failed: \u0027Przepraszamy, wystąpił problem techniczny przy zapisie zamówienia. Nasz pracownik wkrótce się z Tobą skontaktuje.\u0027 },\n  en: { already: \u0027This order has already been received. If you would like to place a new one, just tell me what you want.\u0027, failed: \u0027Sorry, there was a technical problem saving your order. A colleague will contact you shortly.\u0027 },\n  de: { already: \u0027Diese Bestellung ist bereits eingegangen. Wenn Sie eine neue aufgeben möchten, sagen Sie mir einfach, was Sie wünschen.\u0027, failed: \u0027Entschuldigung, beim Speichern Ihrer Bestellung ist ein technisches Problem aufgetreten. Ein Kollege meldet sich in Kürze bei Ihnen.\u0027 }\n};\n// window_full: another customer (chat or phone) took the last stop of the chosen window meanwhile; the SQL put the\n// draft back to the window step and returns the windows that are still free.\nconst FULL = {\n  pl: w =\u003e w ? `Przepraszamy, wybrane okno dostawy właśnie się zapełniło. Wolne okna: ${w}. Które wybierasz?` : \u0027Przepraszamy, wszystkie okna na ten dzień właśnie się zapełniły. Wybierz proszę inny termin.\u0027,\n  en: w =\u003e w ? `Sorry, the chosen delivery window has just filled up. Free windows: ${w}. Which one would you like?` : \u0027Sorry, all windows on that day have just filled up. Please choose another date.\u0027,\n  de: w =\u003e w ? `Entschuldigung, das gewählte Lieferfenster ist gerade ausgebucht. Frei sind: ${w} Uhr. Welches passt Ihnen?` : \u0027Entschuldigung, an diesem Tag sind gerade alle Fenster ausgebucht. Bitte wählen Sie einen anderen Termin.\u0027\n};\nconst L = T[fin.language] || T.en;\nconst ok = r.inserted === true || r.inserted === 1;\nconst already = r.inserted === false || r.inserted === 0;\nconst full = r.reason === \u0027window_full\u0027;\nconst freeText = String(r.free_windows || \u0027\u0027).split(\u0027, \u0027).filter(Boolean).map(w =\u003e w.replace(/:00/g, \u0027\u0027).replace(\u0027-\u0027, \u0027–\u0027)).join(\u0027, \u0027);\n// The reference is created by SQL in the save transaction (sql/22): put it into the reply in place of the placeholder.\nconst ref = r.order_ref || \u0027\u0027;\nconst out = ok\n  ? { ...fin, order_inserted: true, order_id: r.order_id, order_ref: ref, reply: String(fin.reply || \u0027\u0027).split(\u0027#ORDER_REF#\u0027).join(ref) }\n  : full\n  ? { ...fin, order_inserted: false, place_order: false, order_ref: null, status: \u0027open\u0027, step: \u0027delivery_window\u0027, reply: (FULL[fin.language] || FULL.en)(freeText) }\n  : { ...fin, order_inserted: false, place_order: false, order_ref: null, status: already ? \u0027open\u0027 : \u0027handover\u0027, reply: already ? L.already : L.failed };\nreturn [{ json: out }];"
+                                     }
+                  },
+                  {
+                      "id":  "40f98428-1964-440e-a72f-13c23f0d07cf",
+                      "name":  "Reply ready",
+                      "type":  "n8n-nodes-base.noOp",
+                      "typeVersion":  1,
+                      "position":  [
+                                       1264,
+                                       160
+                                   ],
+                      "parameters":  {
+
+                                     }
+                  },
+                  {
+                      "id":  "d4b14ede-b8c4-4bc2-b81d-3d6ca3b92f55",
+                      "name":  "Order alert",
+                      "type":  "n8n-nodes-base.telegram",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       1264,
+                                       480
+                                   ],
+                      "parameters":  {
+                                         "chatId":  "YOUR_TELEGRAM_CHAT_ID",
+                                         "text":  "=🆕 New order {{ $json.order_ref }}\nChannel: {{ $json.channel }} ({{ $json.sender }})\n{{ $json.items_text }}\nTotal: {{ $json.total }} {{ $json.currency || \u0027PLN\u0027 }}\nDelivery: {{ $json.delivery_date }} {{ $json.delivery_window }}\nPrepare on: {{ $json.prepare_on }}\nAddress: {{ $json.address_text }}\nPhone: {{ $json.phone }}",
+                                         "additionalFields":  {
+                                                                  "appendAttribution":  false
+                                                              }
+                                     },
+                      "credentials":  {
+                                          "telegramApi":  {
+                                                              "name":  "Telegram account"
+                                                          }
+                                      }
+                  },
+                  {
+                      "id":  "47d74102-6d2b-4cd2-8891-e37c03d5a75d",
+                      "name":  "Gmail Trigger",
+                      "type":  "n8n-nodes-base.gmailTrigger",
+                      "typeVersion":  1.4,
+                      "position":  [
+                                       -1264,
+                                       496
+                                   ],
+                      "parameters":  {
+                                         "pollTimes":  {
+                                                           "item":  [
+                                                                        {
+                                                                            "mode":  "everyMinute"
+                                                                        }
+                                                                    ]
+                                                       },
+                                         "simple":  false,
+                                         "filters":  {
+                                                         "q":  "in:inbox category:primary -from:noreply -from:no-reply -from:mailer-daemon",
+                                                         "readStatus":  "unread"
+                                                     },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "gmailOAuth2":  {
+                                                              "name":  "Gmail account"
+                                                          }
+                                      }
+                  },
+                  {
+                      "id":  "f52a59a4-9a23-4e74-bd07-552a8af244bc",
+                      "name":  "Email message",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       -1072,
+                                       496
+                                   ],
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "11a1b2c3-d4e5-4f60-8a71-0b1c2d3e4f01",
+                                                                                     "name":  "channel",
+                                                                                     "value":  "email",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "22b2c3d4-e5f6-4071-9b82-1c2d3e4f5a02",
+                                                                                     "name":  "sender",
+                                                                                     "value":  "={{ $json.from?.value?.[0]?.name || $json.from?.value?.[0]?.address || $json.From || \u0027\u0027 }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "33c3d4e5-f607-4182-8c93-2d3e4f5a6b03",
+                                                                                     "name":  "sender_id",
+                                                                                     "value":  "={{ $json.from?.value?.[0]?.address || String($json.From || \u0027\u0027).replace(/^.*\u003c/, \u0027\u0027).replace(/\u003e.*$/, \u0027\u0027) }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "44d4e5f6-0718-4293-9da4-3e4f5a6b7c04",
+                                                                                     "name":  "text",
+                                                                                     "value":  "={{ (($json.subject || $json.Subject || \u0027\u0027) + \u0027\\n\\n\u0027 + ($json.text || $json.snippet || \u0027\u0027)).slice(0, 2000) }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "55e5f607-1829-43a4-aeb5-4f5a6b7c8d05",
+                                                                                     "name":  "timestamp",
+                                                                                     "value":  "={{ $now }}",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "a0b9bff0-8a6d-4e47-8a19-37b3a921cc0f",
+                      "name":  "Reply by email",
+                      "type":  "n8n-nodes-base.gmail",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       464,
+                                       -368
+                                   ],
+                      "parameters":  {
+                                         "operation":  "reply",
+                                         "messageId":  "={{ $(\u0027Gmail Trigger\u0027).first().json.id }}",
+                                         "emailType":  "text",
+                                         "message":  "={{ $json.reply }}",
+                                         "options":  {
+                                                         "appendAttribution":  false,
+                                                         "replyToSenderOnly":  true
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "gmailOAuth2":  {
+                                                              "name":  "Gmail account"
+                                                          }
+                                      }
+                  },
+                  {
+                      "id":  "20e3f9e2-b433-41d4-8846-47d7d161ae96",
+                      "name":  "Load draft",
+                      "type":  "n8n-nodes-base.microsoftSql",
+                      "typeVersion":  1.2,
+                      "alwaysOutputData":  true,
+                      "position":  [
+                                       -528,
+                                       -336
+                                   ],
+                      "parameters":  {
+                                         "operation":  "executeQuery",
+                                         "query":  "={{ \"SET NOCOUNT ON; DECLARE @ch NVARCHAR(20) = N\u0027\" + String($(\u0027Common message\u0027).first().json.channel).replace(/\u0027/g, \"\u0027\u0027\") + \"\u0027, @sid NVARCHAR(100) = N\u0027\" + String($(\u0027Common message\u0027).first().json.sender_id).replace(/\u0027/g, \"\u0027\u0027\") + \"\u0027; SELECT d.step, d.items_json, CONVERT(varchar(10), d.delivery_date, 23) AS delivery_date, d.street, d.building, d.apartment, d.postcode, d.city, d.phone, d.address_confirmed, d.delivery_window, o.order_ref AS last_order_ref, o.items AS last_order_items, (SELECT code, city, aliases, postcode_format, postcode_min, postcode_max, currency FROM dbo.delivery_areas WHERE active = 1 FOR JSON PATH) AS areas_json, (SELECT area_code, window_code, capacity FROM dbo.delivery_windows WHERE active = 1 ORDER BY area_code, start_time FOR JSON PATH) AS windows_json, (SELECT city, CONVERT(varchar(10), delivery_date, 23) AS d, delivery_window AS w, COUNT(*) AS n FROM dbo.orders WHERE delivery_date \u003e= CAST(GETDATE() AS date) AND status \u003c\u003e N\u0027cancelled\u0027 AND delivery_window IS NOT NULL GROUP BY city, delivery_date, delivery_window FOR JSON PATH) AS booked_json FROM (SELECT 1 AS one) AS x LEFT JOIN dbo.order_drafts AS d ON d.channel = @ch AND d.sender_id = @sid OUTER APPLY (SELECT TOP 1 order_ref, items FROM dbo.orders WHERE channel = @ch AND sender_id = @sid AND created_at \u003e DATEADD(hour, -12, SYSUTCDATETIME()) ORDER BY id DESC) AS o;\" }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "microsoftSql":  {
+                                                               "name":  "Microsoft SQL account"
+                                                           }
+                                      }
+                  },
+                  {
+                      "id":  "c1e78f3d-2316-417a-a86c-b05f5ea98ca4",
+                      "name":  "Draft context",
+                      "notes":  "Why Code: builds the order-state text for the prompt and computes the next valid delivery slots (date logic over a loop).",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -400,
+                                       -336
+                                   ],
+                      "parameters":  {
+                                         "jsCode":  "// Order state for the agent prompt + next valid delivery dates (Tue/Fri 17:00; order deadline = midnight two days before, Europe/Warsaw).\nconst TZ = \u0027Europe/Warsaw\u0027;\nconst row = $input.first().json || {};\nconst draft = row.step ? row : null;\nconst lastOrder = row.last_order_ref ? { ref: row.last_order_ref, items: row.last_order_items } : null;\nconst byId = new Map($(\u0027Load Menu\u0027).all().map(i =\u003e [Number(i.json.id), i.json]));\nconst now = DateTime.now().setZone(TZ);\n\nconst isSlot = d =\u003e {\n  const start = d.set({ hour: 17, minute: 0, second: 0, millisecond: 0 });\n  const deliveryDay = start.weekday === 2 || start.weekday === 5;\n  return deliveryDay \u0026\u0026 now \u003c d.startOf(\u0027day\u0027).minus({ days: 1 });\n};\nconst next = [];\nfor (let d = now.startOf(\u0027day\u0027); next.length \u003c 2; d = d.plus({ days: 1 })) if (isSlot(d)) next.push(d.toISODate());\n\nconst WAIT = {\n  basket: \u0027the customer is choosing dishes\u0027,\n  delivery_date: \u0027the customer to choose a delivery date\u0027,\n  address: \u0027the customer to give the delivery address and phone\u0027,\n  address_confirm: \u0027the customer to confirm the delivery address (yes/no)\u0027,\n  delivery_window: \u0027the customer to choose a delivery window (17-19, 19-21 or 21-23; the system lists the free ones)\u0027,\n  final_confirm: \u0027the customer to confirm the whole order (yes/no)\u0027\n};\n\nconst lines = [\n  `TODAY: ${now.toFormat(\u0027cccc yyyy-LL-dd HH:mm\u0027)} (Europe/Warsaw)`,\n  `NEXT DELIVERY DATES: ${next.map(x =\u003e DateTime.fromISO(x).toFormat(\u0027cccc yyyy-LL-dd\u0027)).join(\u0027, \u0027)} (windows 17-19, 19-21, 21-23; limited stops)`\n];\nif (!draft) {\n  lines.push(\u0027ORDER IN PROGRESS: none (empty basket)\u0027);\n  if (lastOrder) lines.push(`The previous order ${lastOrder.ref} is already placed and needs nothing more. Start a new basket only if the customer asks for dishes again; otherwise items must be an empty list.`);\n} else {\n  let items = [];\n  try { items = JSON.parse(draft.items_json || \u0027[]\u0027); } catch (e) { items = []; }\n  const basket = items.map(i =\u003e `${i.qty}x ${(byId.get(Number(i.id)) || {}).name || \u0027?\u0027} (id ${i.id})`).join(\u0027, \u0027) || \u0027empty\u0027;\n  const address = [draft.street, [draft.building, draft.apartment].filter(Boolean).join(\u0027/\u0027), draft.postcode, draft.city].filter(Boolean).join(\u0027 \u0027);\n  lines.push(\n    `ORDER IN PROGRESS: step = ${draft.step}; waiting for: ${WAIT[draft.step] || draft.step}`,\n    `  basket: ${basket}`,\n    `  delivery date: ${draft.delivery_date || \u0027not set\u0027}; delivery window: ${draft.delivery_window || \u0027not set\u0027}`,\n    `  address: ${address || \u0027not set\u0027}; phone: ${draft.phone || \u0027not set\u0027}; address confirmed: ${draft.address_confirmed ? \u0027yes\u0027 : \u0027no\u0027}`\n  );\n}\nreturn [{ json: { draft, last_order: lastOrder, draft_text: lines.join(\u0027\\n\u0027), next_dates: next } }];"
+                                     }
+                  },
+                  {
+                      "id":  "c102df6d-b8b9-4be0-82ca-59e9bf3dd3d7",
+                      "name":  "Save draft",
+                      "type":  "n8n-nodes-base.microsoftSql",
+                      "typeVersion":  1.2,
+                      "alwaysOutputData":  true,
+                      "onError":  "continueRegularOutput",
+                      "position":  [
+                                       544,
+                                       160
+                                   ],
+                      "parameters":  {
+                                         "operation":  "executeQuery",
+                                         "query":  "={{ $json.draft_sql }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "microsoftSql":  {
+                                                               "name":  "Microsoft SQL account"
+                                                           }
+                                      }
+                  },
+                  {
+                      "id":  "335df9b2-f110-422c-932f-1fcb3e744dc8",
+                      "name":  "Restore draft reply",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       784,
+                                       160
+                                   ],
+                      "parameters":  {
+                                         "jsCode":  "return [{ json: $(\u0027Finalize reply\u0027).first().json }];"
+                                     }
+                  },
+                  {
+                      "id":  "798fd7d9-d337-4fbe-9cc4-f6a9f89b833d",
+                      "name":  "Order inserted?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       1264,
+                                       400
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "version":  2,
+                                                                            "leftValue":  "",
+                                                                            "caseSensitive":  true,
+                                                                            "typeValidation":  "strict"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "c7d8e9f0-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
+                                                                                   "leftValue":  "={{ $json.order_inserted }}",
+                                                                                   "rightValue":  "",
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "3fa82e05-ba2d-452e-a41d-211b509cd886",
+                      "name":  "Fallback reply",
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.4,
+                      "position":  [
+                                       160,
+                                       -528
+                                   ],
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "f1a2b3c4-0001-4a00-9a00-000000000001",
+                                                                                     "name":  "channel",
+                                                                                     "value":  "={{ $(\u0027Common message\u0027).first().json.channel }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "f1a2b3c4-0002-4a00-9a00-000000000002",
+                                                                                     "name":  "sender_id",
+                                                                                     "value":  "={{ $(\u0027Common message\u0027).first().json.sender_id }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "f1a2b3c4-0003-4a00-9a00-000000000003",
+                                                                                     "name":  "sender",
+                                                                                     "value":  "={{ $(\u0027Common message\u0027).first().json.sender }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "f1a2b3c4-0004-4a00-9a00-000000000004",
+                                                                                     "name":  "text",
+                                                                                     "value":  "={{ $(\u0027Common message\u0027).first().json.text }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "f1a2b3c4-0005-4a00-9a00-000000000005",
+                                                                                     "name":  "reply",
+                                                                                     "value":  "Przepraszamy, mamy chwilowy problem techniczny. Spróbuj ponownie za kilka minut.\nSorry, we have a temporary technical problem. Please try again in a few minutes.",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "f1a2b3c4-0006-4a00-9a00-000000000006",
+                                                                                     "name":  "status",
+                                                                                     "value":  "agent_error",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "f1a2b3c4-0007-4a00-9a00-000000000007",
+                                                                                     "name":  "language",
+                                                                                     "value":  "pl",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "f1a2b3c4-7777-4ddd-8ddd-000000000001",
+                      "name":  "Prepare address lookup",
+                      "notes":  "Why Code: merges this message with the saved draft address and decides whether an OpenStreetMap lookup is needed; builds the Nominatim URL. Source: n8n/chat_prepare_address_lookup.js",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -112,
+                                       400
+                                   ],
+                      "parameters":  {
+                                         "jsCode":  "// Node \"Prepare address lookup\" (omni-channel workflow). Deploy: node n8n/deploy-code-node.js.\n// Decides whether this message needs an OpenStreetMap lookup: only when it brings new address data\n// (street, house number, city or postcode) and the merged address (this message + saved draft) is complete.\n// Builds the Nominatim URL; \"Finalize reply\" applies the result. Passes the agent output through unchanged.\nconst src = $input.first().json;\nconst ext = src.extracted || {};\nconst draft = $(\u0027Draft context\u0027).first().json.draft || {};\nconst s = v =\u003e (v === null || v === undefined) ? \u0027\u0027 : String(v).trim();\nconst plain = v =\u003e s(v).toLowerCase().replace(/ł/g, \u0027l\u0027).normalize(\u0027NFD\u0027).replace(/[̀-ͯ]/g, \u0027\u0027);\nlet areas = [];\ntry { areas = JSON.parse($(\u0027Load draft\u0027).first().json.areas_json || \u0027[]\u0027); } catch (e) { areas = []; }\nconst areaOf = c =\u003e areas.find(a =\u003e String(a.aliases || \u0027\u0027).split(\u0027,\u0027).map(plain).includes(plain(c))) || null;\n\n// The model sometimes repeats old address values from memory (e.g. after \"Ja\"): count a field only if it\n// really appears in THIS message (same rule as in \"Finalize reply\").\nconst msg = plain(src.text).replace(/\\s+/g, \u0027 \u0027);\nconst msgDigits = s(src.text).replace(/\\D/g, \u0027\u0027);\nconst inMsg = (f, v) =\u003e {\n  if (f === \u0027postcode\u0027) { const d = v.replace(/\\D/g, \u0027\u0027); return d.length \u003e 0 \u0026\u0026 msgDigits.includes(d); }\n  const p = plain(v).replace(/\\s+/g, \u0027 \u0027).replace(/^(ul|al|ulica|aleja|os|pl)\\.?\\s+/, \u0027\u0027);\n  return p.length \u003e 0 \u0026\u0026 msg.includes(p);\n};\nconst e = {};\nfor (const f of [\u0027street\u0027, \u0027building\u0027, \u0027city\u0027, \u0027postcode\u0027]) e[f] = s(ext[f]) \u0026\u0026 inMsg(f, s(ext[f])) ? s(ext[f]) : \u0027\u0027;\nconst newData = Object.values(e).some(Boolean);\n// A new street without a house number means a new, still incomplete address (Finalize reply resets the old number).\nconst street = e.street || s(draft.street);\nconst building = e.street \u0026\u0026 !e.building ? \u0027\u0027 : (e.building || s(draft.building));\nconst city = e.city || s(draft.city);\nconst postcode = e.postcode;                      // only a postcode typed in THIS message narrows the search\nconst area = city ? areaOf(city) : null;\n\nlet lookup_url = null;\nif (newData \u0026\u0026 street \u0026\u0026 building \u0026\u0026 area) {\n  // (URLSearchParams is not available in the n8n Code sandbox)\n  const p = { street: building + \u0027 \u0027 + street, city: area.city, countrycodes: area.code === \u0027BER\u0027 ? \u0027de\u0027 : \u0027pl\u0027,\n    format: \u0027jsonv2\u0027, addressdetails: \u00271\u0027, limit: \u002710\u0027, \u0027accept-language\u0027: \u0027de\u0027 };\n  if (postcode) p.postalcode = postcode.replace(/\\s/g, \u0027\u0027);\n  lookup_url = \u0027https://nominatim.openstreetmap.org/search?\u0027 + Object.entries(p).map(([k, v]) =\u003e k + \u0027=\u0027 + encodeURIComponent(v)).join(\u0027\u0026\u0027);\n}\nreturn [{ json: { ...src, lookup_url } }];\n"
+                                     }
+                  },
+                  {
+                      "id":  "f1a2b3c4-7777-4ddd-8ddd-000000000002",
+                      "name":  "Chat address lookup?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       -112,
+                                       560
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "version":  2,
+                                                                            "leftValue":  "",
+                                                                            "caseSensitive":  true,
+                                                                            "typeValidation":  "loose"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "e2e1c2d3-4444-4aaa-9aaa-000000000041",
+                                                                                   "leftValue":  "={{ !!$json.lookup_url }}",
+                                                                                   "rightValue":  true,
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "f1a2b3c4-7777-4ddd-8ddd-000000000003",
+                      "name":  "Look up address (chat)",
+                      "notes":  "OpenStreetMap Nominatim (free, EU, max 1 request/s), same as the voice bot. Production: paid geocoder or self-hosted Nominatim.",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "alwaysOutputData":  true,
+                      "onError":  "continueRegularOutput",
+                      "position":  [
+                                       80,
+                                       560
+                                   ],
+                      "parameters":  {
+                                         "method":  "GET",
+                                         "url":  "={{ $json.lookup_url }}",
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "User-Agent",
+                                                                                         "value":  "FitFoodPrep-demo/1.0 (n8n)"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "options":  {
+                                                         "timeout":  5000
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "f1a2b3c4-7777-4ddd-8ddd-000000000011",
+                      "name":  "Knowledge base",
+                      "notes":  "Same Qdrant collection as the voice bot (kb/*.md, German FAQ/terms; no prices or menu).",
+                      "type":  "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+                      "typeVersion":  1.4,
+                      "position":  [
+                                       -16,
+                                       64
+                                   ],
+                      "parameters":  {
+                                         "mode":  "retrieve-as-tool",
+                                         "toolDescription":  "FitFoodPrep knowledge base (FAQ and terms, written in German): delivery area and times, what happens if nobody is home, changing/cancelling/pausing orders, payment methods, storage, freezing, heating, packaging and recycling, complaints, allergy policy, data protection, about the company. Use it for such general questions. NOT for prices, dishes, ingredients or allergens of dishes (those are in the MENU).",
+                                         "qdrantCollection":  {
+                                                                  "__rl":  true,
+                                                                  "mode":  "id",
+                                                                  "value":  "fitfoodprep_kb"
+                                                              },
+                                         "topK":  3,
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "qdrantApi":  {
+                                                            "name":  "Qdrant (local)"
+                                                        }
+                                      }
+                  },
+                  {
+                      "id":  "f1a2b3c4-7777-4ddd-8ddd-000000000012",
+                      "name":  "Gemini embeddings (chat KB)",
+                      "type":  "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+                      "typeVersion":  1,
+                      "position":  [
+                                       -16,
+                                       260
+                                   ],
+                      "parameters":  {
+                                         "modelName":  "models/gemini-embedding-001"
+                                     },
+                      "credentials":  {
+                                          "googlePalmApi":  {
+                                                                "name":  "Google Gemini(PaLM) Api account"
+                                                            }
+                                      }
+                  }
+              ],
+    "connections":  {
+                        "Telegram Trigger":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Edit Fields",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Edit Fields":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "Common message",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "Webhook":  {
+                                        "main":  [
+                                                     [
+                                                         {
+                                                             "node":  "Webhook1",
+                                                             "type":  "main",
+                                                             "index":  0
+                                                         }
+                                                     ]
+                                                 ]
+                                    },
+                        "Webhook1":  {
+                                         "main":  [
+                                                      [
+                                                          {
+                                                              "node":  "Common message",
+                                                              "type":  "main",
+                                                              "index":  0
+                                                          }
+                                                      ]
+                                                  ]
+                                     },
+                        "Send a text message":  {
+                                                    "main":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "Map reply to SQL",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     }
+                                                                 ]
+                                                             ]
+                                                },
+                        "Switch":  {
+                                       "main":  [
+                                                    [
+                                                        {
+                                                            "node":  "Send a text message",
+                                                            "type":  "main",
+                                                            "index":  0
+                                                        }
+                                                    ],
+                                                    [
+                                                        {
+                                                            "node":  "Respond to Webhook",
+                                                            "type":  "main",
+                                                            "index":  0
+                                                        }
+                                                    ],
+                                                    [
+                                                        {
+                                                            "node":  "Reply by email",
+                                                            "type":  "main",
+                                                            "index":  0
+                                                        }
+                                                    ],
+                                                    [
+                                                        {
+                                                            "node":  "Respond to Webhook",
+                                                            "type":  "main",
+                                                            "index":  0
+                                                        }
+                                                    ]
+                                                ]
+                                   },
+                        "Common message":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Create or update a contact",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                },
+                                                                {
+                                                                    "node":  "Map to SQL columns",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                },
+                                                                {
+                                                                    "node":  "Load Menu",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Create or update a contact":  {
+                                                           "main":  [
+                                                                        [
+                                                                            {
+                                                                                "node":  "Create HubSpot note",
+                                                                                "type":  "main",
+                                                                                "index":  0
+                                                                            }
+                                                                        ]
+                                                                    ]
+                                                       },
+                        "Map to SQL columns":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Microsoft SQL",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Respond to Webhook":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Map reply to SQL",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Google Gemini Chat Model":  {
+                                                         "ai_languageModel":  [
+                                                                                  [
+                                                                                      {
+                                                                                          "node":  "AI Agent",
+                                                                                          "type":  "ai_languageModel",
+                                                                                          "index":  0
+                                                                                      }
+                                                                                  ]
+                                                                              ]
+                                                     },
+                        "AI Agent":  {
+                                         "main":  [
+                                                      [
+                                                          {
+                                                              "node":  "Set reply",
+                                                              "type":  "main",
+                                                              "index":  0
+                                                          }
+                                                      ],
+                                                      [
+                                                          {
+                                                              "node":  "Send a text message2",
+                                                              "type":  "main",
+                                                              "index":  0
+                                                          },
+                                                          {
+                                                              "node":  "Fallback reply",
+                                                              "type":  "main",
+                                                              "index":  0
+                                                          }
+                                                      ]
+                                                  ]
+                                     },
+                        "Simple Memory":  {
+                                              "ai_memory":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "AI Agent",
+                                                                        "type":  "ai_memory",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                          },
+                        "Load Menu":  {
+                                          "main":  [
+                                                       [
+                                                           {
+                                                               "node":  "menu to text",
+                                                               "type":  "main",
+                                                               "index":  0
+                                                           }
+                                                       ]
+                                                   ]
+                                      },
+                        "Structured Output Parser":  {
+                                                         "ai_outputParser":  [
+                                                                                 [
+                                                                                     {
+                                                                                         "node":  "AI Agent",
+                                                                                         "type":  "ai_outputParser",
+                                                                                         "index":  0
+                                                                                     }
+                                                                                 ]
+                                                                             ]
+                                                     },
+                        "Map reply to SQL":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Microsoft SQL1",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "If":  {
+                                   "main":  [
+                                                [
+                                                    {
+                                                        "node":  "Send a text message1",
+                                                        "type":  "main",
+                                                        "index":  0
+                                                    }
+                                                ]
+                                            ]
+                               },
+                        "Finalize reply":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Place order?",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Place order?":  {
+                                             "main":  [
+                                                          [
+                                                              {
+                                                                  "node":  "Map order to SQL",
+                                                                  "type":  "main",
+                                                                  "index":  0
+                                                              }
+                                                          ],
+                                                          [
+                                                              {
+                                                                  "node":  "Save draft",
+                                                                  "type":  "main",
+                                                                  "index":  0
+                                                              }
+                                                          ]
+                                                      ]
+                                         },
+                        "Map order to SQL":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Save order",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Save order":  {
+                                           "main":  [
+                                                        [
+                                                            {
+                                                                "node":  "Restore reply",
+                                                                "type":  "main",
+                                                                "index":  0
+                                                            }
+                                                        ]
+                                                    ]
+                                       },
+                        "Restore reply":  {
+                                              "main":  [
+                                                           [
+                                                               {
+                                                                   "node":  "Reply ready",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               },
+                                                               {
+                                                                   "node":  "Order inserted?",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               }
+                                                           ]
+                                                       ]
+                                          },
+                        "Reply ready":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "Switch",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             },
+                                                             {
+                                                                 "node":  "If",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "Gmail Trigger":  {
+                                              "main":  [
+                                                           [
+                                                               {
+                                                                   "node":  "Email message",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               }
+                                                           ]
+                                                       ]
+                                          },
+                        "Email message":  {
+                                              "main":  [
+                                                           [
+                                                               {
+                                                                   "node":  "Common message",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               }
+                                                           ]
+                                                       ]
+                                          },
+                        "Reply by email":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Map reply to SQL",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "menu to text":  {
+                                             "main":  [
+                                                          [
+                                                              {
+                                                                  "node":  "Load draft",
+                                                                  "type":  "main",
+                                                                  "index":  0
+                                                              }
+                                                          ]
+                                                      ]
+                                         },
+                        "Load draft":  {
+                                           "main":  [
+                                                        [
+                                                            {
+                                                                "node":  "Draft context",
+                                                                "type":  "main",
+                                                                "index":  0
+                                                            }
+                                                        ]
+                                                    ]
+                                       },
+                        "Draft context":  {
+                                              "main":  [
+                                                           [
+                                                               {
+                                                                   "node":  "AI Agent",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               }
+                                                           ]
+                                                       ]
+                                          },
+                        "Save draft":  {
+                                           "main":  [
+                                                        [
+                                                            {
+                                                                "node":  "Restore draft reply",
+                                                                "type":  "main",
+                                                                "index":  0
+                                                            }
+                                                        ]
+                                                    ]
+                                       },
+                        "Restore draft reply":  {
+                                                    "main":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "Reply ready",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     }
+                                                                 ]
+                                                             ]
+                                                },
+                        "Order inserted?":  {
+                                                "main":  [
+                                                             [
+                                                                 {
+                                                                     "node":  "Order alert",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ]
+                                                         ]
+                                            },
+                        "Fallback reply":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Reply ready",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Set reply":  {
+                                          "main":  [
+                                                       [
+                                                           {
+                                                               "node":  "Prepare address lookup",
+                                                               "type":  "main",
+                                                               "index":  0
+                                                           }
+                                                       ]
+                                                   ]
+                                      },
+                        "Prepare address lookup":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "Chat address lookup?",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "Chat address lookup?":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Look up address (chat)",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ],
+                                                                  [
+                                                                      {
+                                                                          "node":  "Finalize reply",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Look up address (chat)":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "Finalize reply",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "Gemini embeddings (chat KB)":  {
+                                                            "ai_embedding":  [
+                                                                                 [
+                                                                                     {
+                                                                                         "node":  "Knowledge base",
+                                                                                         "type":  "ai_embedding",
+                                                                                         "index":  0
+                                                                                     }
+                                                                                 ]
+                                                                             ]
+                                                        },
+                        "Knowledge base":  {
+                                               "ai_tool":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "AI Agent",
+                                                                       "type":  "ai_tool",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                           }
+                    },
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate"
+                 }
+}

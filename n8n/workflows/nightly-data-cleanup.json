@@ -1,0 +1,103 @@
+{
+    "name":  "Nightly data cleanup",
+    "nodes":  [
+                  {
+                      "id":  "a1b2c3d4-1111-4aaa-8aaa-000000000001",
+                      "name":  "Every night 03:00",
+                      "type":  "n8n-nodes-base.scheduleTrigger",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       0,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "rule":  {
+                                                      "interval":  [
+                                                                       {
+                                                                           "field":  "days",
+                                                                           "triggerAtHour":  3
+                                                                       }
+                                                                   ]
+                                                  }
+                                     }
+                  },
+                  {
+                      "id":  "a1b2c3d4-1111-4aaa-8aaa-000000000002",
+                      "name":  "Run retention cleanup",
+                      "notes":  "Clears address/phone on orders older than 6 months, deletes drafts idle \u003e 7 days. Logic in sql/08_retention_cleanup.sql.",
+                      "type":  "n8n-nodes-base.microsoftSql",
+                      "typeVersion":  1.2,
+                      "onError":  "continueErrorOutput",
+                      "position":  [
+                                       240,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "operation":  "executeQuery",
+                                         "query":  "EXEC dbo.usp_retention_cleanup @address_months = 6, @draft_days = 7;",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "microsoftSql":  {
+                                                               "name":  "Microsoft SQL account"
+                                                           }
+                                      }
+                  },
+                  {
+                      "id":  "a1b2c3d4-1111-4aaa-8aaa-000000000003",
+                      "name":  "Cleanup failed alert",
+                      "type":  "n8n-nodes-base.telegram",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       480,
+                                       120
+                                   ],
+                      "parameters":  {
+                                         "chatId":  "YOUR_TELEGRAM_CHAT_ID",
+                                         "text":  "=⚠️ Nightly data cleanup failed: {{ $json.error?.message || $json.error || \u0027unknown error\u0027 }}",
+                                         "additionalFields":  {
+                                                                  "appendAttribution":  false
+                                                              }
+                                     },
+                      "credentials":  {
+                                          "telegramApi":  {
+                                                              "name":  "Telegram account"
+                                                          }
+                                      }
+                  }
+              ],
+    "connections":  {
+                        "Every night 03:00":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Run retention cleanup",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              },
+                        "Run retention cleanup":  {
+                                                      "main":  [
+                                                                   [
+
+                                                                   ],
+                                                                   [
+                                                                       {
+                                                                           "node":  "Cleanup failed alert",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  }
+                    },
+    "settings":  {
+                     "timezone":  "Europe/Warsaw",
+                     "executionOrder":  "v1",
+                     "availableInMCP":  true
+                 }
+}

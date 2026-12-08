@@ -1,0 +1,58 @@
+{
+    "name":  "Error alerts",
+    "nodes":  [
+                  {
+                      "id":  "e1e2e3e4-5555-4eee-8eee-000000000001",
+                      "name":  "On workflow error",
+                      "type":  "n8n-nodes-base.errorTrigger",
+                      "typeVersion":  1,
+                      "position":  [
+                                       0,
+                                       0
+                                   ],
+                      "parameters":  {
+
+                                     }
+                  },
+                  {
+                      "id":  "e1e2e3e4-5555-4eee-8eee-000000000002",
+                      "name":  "Telegram alert",
+                      "type":  "n8n-nodes-base.telegram",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       240,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "chatId":  "YOUR_TELEGRAM_CHAT_ID",
+                                         "text":  "={{ \u0027⚠️ n8n error in \"\u0027 + (($json.workflow || {}).name || \u0027?\u0027) + \u0027\"\\nNode: \u0027 + (($json.execution || {}).lastNodeExecuted || ($json.trigger ? \u0027trigger\u0027 : \u0027?\u0027)) + \u0027\\nError: \u0027 + String((($json.execution || {}).error || ($json.trigger || {}).error || {}).message || \u0027unknown\u0027).slice(0, 500) + \u0027\\nExecution: \u0027 + (($json.execution || {}).id || \u0027-\u0027) + \u0027\\nTime: \u0027 + $now.setZone(\u0027Europe/Warsaw\u0027).toFormat(\u0027yyyy-MM-dd HH:mm\u0027) }}",
+                                         "additionalFields":  {
+                                                                  "appendAttribution":  false
+                                                              }
+                                     },
+                      "credentials":  {
+                                          "telegramApi":  {
+                                                              "name":  "Telegram account"
+                                                          }
+                                      }
+                  }
+              ],
+    "connections":  {
+                        "On workflow error":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Telegram alert",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              }
+                    },
+    "settings":  {
+                     "timezone":  "Europe/Warsaw",
+                     "executionOrder":  "v1",
+                     "availableInMCP":  true
+                 }
+}

@@ -1,0 +1,762 @@
+{
+    "name":  "Vapi voice tools",
+    "nodes":  [
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000001",
+                      "name":  "POST /vapi-tools",
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2.1,
+                      "position":  [
+                                       0,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "httpMethod":  "POST",
+                                         "path":  "vapi-tools",
+                                         "authentication":  "headerAuth",
+                                         "responseMode":  "responseNode",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "httpHeaderAuth":  {
+                                                                 "name":  "Vapi webhook secret"
+                                                             }
+                                      }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000002",
+                      "name":  "Parse tool call",
+                      "notes":  "Why Code: Vapi tool-call adapter with deterministic rules (delivery slot, Warsaw address, order-ref parsing, SQL escaping). Dishes, prices, minimum portions and one-order-per-call live in dbo.usp_place_order (sql/11).",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       240,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "jsCode":  "// Vapi tool-call adapter (n8n workflow \"Vapi voice tools\", node \"Parse tool call\"). Deploy: node n8n/deploy-code-node.js.\n// Delivery slot rules are deterministic code here; address -\u003e postcode via \"Look up address\" + \"Apply address\";\n// dishes, prices, currency, delivery area, minimum portions and one-order-per-call: dbo.usp_place_order (sql/11, sql/13).\nconst TZ = \u0027Europe/Warsaw\u0027;\nconst body = $json.body || {};\nconst msg = body.message || {};\nconst calls = msg.toolCallList || msg.toolCalls || [];\nconst call = msg.call || {};\nconst tc = calls[0] || {};\nconst fn = tc.function || {};\nconst name = fn.name || tc.name || \u0027\u0027;\nconst toolCallId = String(tc.id || \u0027\u0027);\nconst callId = String(call.id || (\u0027no-call-\u0027 + toolCallId)).slice(0, 100);\nconst caller = String((call.customer \u0026\u0026 call.customer.number) || \u0027\u0027).slice(0, 30);\nconst senderId = (caller || (\u0027vapi-\u0027 + callId)).slice(0, 100);\nlet args = fn.arguments !== undefined ? fn.arguments : (tc.arguments || {});\nif (typeof args === \u0027string\u0027) { try { args = JSON.parse(args); } catch (e) { args = {}; } }\nargs = args || {};\nconst now = DateTime.now().setZone(TZ);\nconst SQ = String.fromCharCode(39);\nconst q = v =\u003e (v === null || v === undefined || v === \u0027\u0027) ? \u0027NULL\u0027 : \u0027N\u0027 + SQ + String(v).split(SQ).join(SQ + SQ) + SQ;\nconst clean = (v, max) =\u003e (v === null || v === undefined) ? \u0027\u0027 : String(v).trim().slice(0, max);\nconst otherIds = calls.slice(1).map(c =\u003e c.id);\n// One phone agent per market: the assistant\u0027s tool URL carries ?market=BER (German, Berlin, EUR) or ?market=WAW\n// (Polish, Warsaw, PLN). City, currency and dish-name language follow from it, so an agent can never quote the\n// other market\u0027s prices. Without the parameter: BER (the original German agent).\nconst MARKETS = {\n  BER: { city: \u0027Berlin\u0027, currency: \u0027EUR\u0027, priceCol: \u0027m.price_eur\u0027, nameCol: \u0027m.name_de\u0027, lang: \u0027de\u0027, cc: \u0027de\u0027, other: \u0027Warszawa (Polish line or chat)\u0027 },\n  WAW: { city: \u0027Warszawa\u0027, currency: \u0027PLN\u0027, priceCol: \u0027v.price\u0027, nameCol: \u0027m.name_pl\u0027, lang: \u0027pl\u0027, cc: \u0027pl\u0027, other: \u0027Berlin (German line or chat)\u0027 } };\nconst marketCode = String(($json.query \u0026\u0026 $json.query.market) || \u0027BER\u0027).toUpperCase();\nconst M = MARKETS[marketCode] || MARKETS.BER;\nconst out = (sql, result, extra) =\u003e [{ json: Object.assign({ tool: name, toolCallId, otherIds, callId, caller, senderId, market: marketCode, currency: M.currency, lang: M.lang, sql: sql || \u0027SELECT 1 AS ok;\u0027, result: result === undefined ? null : result }, extra || {}) }];\n\n// Delivery: Tue/Fri, windows 17-19 / 19-21 / 21-23 with 8 stops each (dbo.delivery_windows, sql/17), Warsaw time (= Berlin time). Order deadline: midnight two days before delivery\n// (Tuesday -\u003e Sunday 24:00, Friday -\u003e Wednesday 24:00), because the kitchen buys and cooks the day before. Max 90 days ahead.\nconst deadlineOf = d =\u003e d.startOf(\u0027day\u0027).minus({ days: 1 });\nconst slotError = iso =\u003e {\n  const d = DateTime.fromISO(String(iso || \u0027\u0027).slice(0, 10), { zone: TZ });\n  if (!d.isValid) return \u0027date_format\u0027;\n  if (d.weekday !== 2 \u0026\u0026 d.weekday !== 5) return \u0027not_tuesday_or_friday\u0027;\n  if (now \u003e= deadlineOf(d)) return \u0027order_deadline_passed\u0027;\n  if (d.set({ hour: 17 }) \u003e now.plus({ days: 90 })) return \u0027too_far_ahead\u0027;\n  return null;\n};\nconst nextDates = () =\u003e { const r = []; let d = now.startOf(\u0027day\u0027); while (r.length \u003c 3) { d = d.plus({ days: 1 }); if (!slotError(d.toISODate())) r.push({ date: d.toFormat(\u0027yyyy-MM-dd cccc\u0027), order_by: deadlineOf(d).minus({ days: 1 }).toFormat(\u0027cccc yyyy-MM-dd\u0027) + \u0027 24:00\u0027 }); } return r; };\n\nif (name === \u0027get_menu\u0027) return out(`SELECT v.id, ISNULL(${M.nameCol}, v.name) AS name, v.name AS name_en, ${M.priceCol} AS price, v.portion_g, v.allergens, v.may_contain, v.ingredients FROM dbo.v_menu AS v JOIN dbo.menu_items AS m ON m.id = v.id ORDER BY v.id;`);\n\nif (name === \u0027check_delivery_date\u0027) {\n  const iso = clean(args.date, 10);\n  const err = slotError(iso);\n  const info = { ok: !err, date: iso, error: err, today: now.toFormat(\u0027yyyy-MM-dd cccc HH:mm\u0027),\n    order_deadline_rule: \u0027midnight two days before delivery (Tuesday: Sunday 24:00, Friday: Wednesday 24:00)\u0027, next_delivery_dates: nextDates() };\n  if (err) return out(null, info);\n  // Valid day: free stops per delivery window (planner\u0027s windows + capacity, sql/17). \"Tool result\" adds them.\n  return out(`SELECT window_code AS [window], free_stops FROM dbo.fn_window_availability(${q(marketCode)}, ${q(iso)}) ORDER BY start_time;`, undefined, { date_info: info });\n}\n\n// \u002719\u0027, \u002719:00\u0027, \u002719-21\u0027, \u0027neunzehn Uhr\u0027 (as digits) -\u003e \u002719:00\u0027 = start of the window; SQL matches it (sql/17).\nconst windowStart = v =\u003e { const m = String(v || \u0027\u0027).match(/(\\d{1,2})(?:[:.](\\d{2}))?/); return m \u0026\u0026 Number(m[1]) \u003c 24 ? String(m[1]).padStart(2, \u00270\u0027) + \u0027:\u0027 + (m[2] || \u002700\u0027) : \u0027\u0027; };\n\nif (name === \u0027order_status\u0027) {\n  const cols = \u0027SELECT TOP 3 order_ref, status, CONVERT(VARCHAR(10), delivery_date, 23) AS delivery_date, delivery_window, total, currency, items FROM dbo.orders\u0027;\n  // Short references B1042 / W1043 (sql/22): dbo.fn_resolve_order_ref also takes \u00271042\u0027, a misheard letter\n  // (\"be\"/\"we\") and old FFP-... numbers.\n  const raw = clean(args.order_ref, 40).toUpperCase().replace(/[^A-Z0-9]/g, \u0027\u0027);\n  if (/\\d{3,}/.test(raw)) return out(`${cols} WHERE order_ref = dbo.fn_resolve_order_ref(${q(raw)});`);\n  if (raw) return out(null, { found: false, error: \u0027order_ref_format\u0027, hint: \u0027Order references are a letter and a number, e.g. B1042 (Berlin) or W1043 (Warsaw). Ask the customer for the number.\u0027 });\n  const digits = caller.replace(/\\D/g, \u0027\u0027).slice(-9);\n  if (digits.length === 9) return out(`${cols} WHERE sender_id = ${q(caller)} OR REPLACE(REPLACE(REPLACE(ISNULL(phone, N\u0027\u0027), N\u0027 \u0027, N\u0027\u0027), N\u0027-\u0027, N\u0027\u0027), N\u0027+\u0027, N\u0027\u0027) LIKE ${q(\u0027%\u0027 + digits)} ORDER BY created_at DESC;`);\n  return out(null, { found: false, error: \u0027no_caller_number\u0027, hint: \u0027No phone number on this call (web call). Ask for the order reference.\u0027 });\n}\n\nif (name === \u0027place_order\u0027) {\n  const items = (Array.isArray(args.items) ? args.items : []).map(i =\u003e ({ id: Number(i \u0026\u0026 (i.id !== undefined ? i.id : i.dish_id)), qty: Number(i \u0026\u0026 (i.qty !== undefined ? i.qty : i.quantity)) }));\n  const date = clean(args.delivery_date, 10);\n  const WARSAW = [\u0027warszawa\u0027, \u0027warsaw\u0027, \u0027warschau\u0027, \u0027varsovie\u0027, \u0027varsovia\u0027];\n  const BERLIN = [\u0027berlin\u0027];\n  const plain = s =\u003e String(s || \u0027\u0027).toLowerCase().replace(/ł/g, \u0027l\u0027).normalize(\u0027NFD\u0027).replace(/[̀-ͯ]/g, \u0027\u0027).trim();\n  // The caller is NOT asked for a postcode: the nodes \"Look up address\" (OpenStreetMap Nominatim) + \"Apply address\"\n  // find it from street + house number + city, and the caller confirms the full address in the summary.\n  // args.postcode is only a fallback when the lookup service is down. Final area check (city + postcode range +\n  // currency) = dbo.fn_delivery_area inside usp_place_order (sql/13).\n  // The market fixes the city; a different city named by the caller is outside this line\u0027s area.\n  const cityKey = plain(args.city);\n  const mine = (M.city === \u0027Berlin\u0027 ? BERLIN : WARSAW);\n  const a = { street: clean(args.street, 120), building: clean(args.building, 20), apartment: clean(args.apartment, 20),\n              postcode: clean(args.postcode, 10), city: M.city, phone: clean(args.phone, 30) || caller };\n  const errors = [];\n  const dErr = slotError(date);\n  if (dErr) errors.push(\u0027delivery_date: \u0027 + dErr);\n  if (!a.street) errors.push(\u0027street missing\u0027);\n  if (!a.building) errors.push(\u0027building number missing\u0027); else if (!/\\d/.test(a.building)) errors.push(\u0027building number must contain a digit\u0027);\n  if (cityKey \u0026\u0026 !mine.includes(cityKey)) errors.push(\u0027outside delivery area: this line delivers only in \u0027 + M.city + \u0027; for \u0027 + M.other);\n  const pdg = a.phone.replace(/\\D/g, \u0027\u0027);\n  if (pdg.length \u003c 9 || pdg.length \u003e 15) errors.push(\u0027phone number missing or invalid\u0027);\n  if (!items.length) errors.push(\u0027no dishes\u0027);\n  if (errors.length) return out(null, { ok: false, errors, next_delivery_dates: nextDates() });\n  const confirmed = args.confirmed === true || args.confirmed === \u0027true\u0027;\n  return out(null, undefined, {\n    lookup: { street: a.building + \u0027 \u0027 + a.street, city: a.city, countrycodes: M.cc },\n    order: { items, date, a, confirmed, window: windowStart(args.delivery_window) } });\n}\n\n// Complaints (care agents Jan / Alexander): the code decides, not the model. dbo.usp_register_complaint (sql/17)\n// finds the order (reference or caller number, last 7 days), computes the delay from the booked window\u0027s end and\n// issues at most one voucher per order (dbo.voucher_rules). Every complaint becomes a HubSpot ticket (\"Tool result\").\nif (name === \u0027register_complaint\u0027) {\n  const CATS = [\u0027late_delivery\u0027, \u0027missing_item\u0027, \u0027wrong_item\u0027, \u0027quality\u0027, \u0027damaged\u0027, \u0027health\u0027, \u0027other\u0027];\n  const category = CATS.includes(args.category) ? args.category : \u0027other\u0027;\n  const raw = clean(args.order_ref, 40).toUpperCase().replace(/[^A-Z0-9]/g, \u0027\u0027);\n  const m = /\\d{3,}/.test(raw);\n  if (raw \u0026\u0026 !m) return out(null, { ok: false, error: \u0027order_ref_format\u0027, hint: \u0027Order references are a letter and a number, e.g. B1042 or W1043. Ask the caller for the number, or leave order_ref empty to use the caller\\\u0027s number.\u0027 });\n  const digits = caller.replace(/\\D/g, \u0027\u0027);\n  if (!m \u0026\u0026 digits.length \u003c 9) return out(null, { ok: false, error: \u0027no_caller_number\u0027, hint: \u0027No phone number on this call. Ask for the order number (e.g. B1042) and call again with order_ref.\u0027 });\n  const notDelivered = args.not_delivered === true || args.not_delivered === \u0027true\u0027;\n  const t = String(args.delivered_at || \u0027\u0027).match(/(\\d{1,2})(?:[:.](\\d{2}))?/);\n  const deliveredAt = t \u0026\u0026 Number(t[1]) \u003c 24 ? String(t[1]).padStart(2, \u00270\u0027) + \u0027:\u0027 + (t[2] || \u002700\u0027) : \u0027\u0027;\n  if (category === \u0027late_delivery\u0027 \u0026\u0026 !notDelivered \u0026\u0026 !deliveredAt)\n    return out(null, { ok: false, error: \u0027delivered_at_missing\u0027, hint: \u0027Ask at what time the delivery arrived (or whether it has not arrived at all), then call register_complaint again with delivered_at (HH:MM) or not_delivered=true.\u0027 });\n  const description = clean(args.description, 1000);\n  return out(`SET NOCOUNT ON; DECLARE @ref NVARCHAR(30) = ${m ? `ISNULL(dbo.fn_resolve_order_ref(${q(raw)}), ${q(raw)})` : \u0027NULL\u0027}; EXEC dbo.usp_register_complaint @channel = N\u0027voice\u0027, @call_id = ${q(callId)}, @phone = ${q(caller)}, @order_ref = @ref, @category = ${q(category)}, @description = ${q(description)}, @delivered_at = ${q(deliveredAt)}, @not_delivered = ${notDelivered ? 1 : 0}, @area_city = ${q(M.city)};`,\n    undefined, { complaint: { category, description, caller_name: clean(args.caller_name, 80) } });\n}\n\n// Knowledge base (Qdrant, kb/*.md): nodes \"Knowledge search?\" -\u003e \"Search knowledge base\" -\u003e \"Knowledge result\".\nif (name === \u0027search_knowledge\u0027) {\n  const query = clean(args.query, 300);\n  if (!query) return out(null, { ok: false, error: \u0027query_missing\u0027, hint: \u0027Call search_knowledge with the caller\\\u0027s question as query.\u0027 });\n  return out(null, undefined, { kb_query: query });\n}\n\n// Handover to a person: answer Vapi at once; HubSpot ticket + Telegram alert run after the response\n// (nodes \"Handover?\" -\u003e \"Caller contact\" -\u003e \"Create ticket\" -\u003e \"Handover alert\").\nif (name === \u0027handover\u0027) {\n  const REASONS = [\u0027complaint\u0027, \u0027wants_person\u0027, \u0027cannot_help\u0027, \u0027allergy\u0027, \u0027other\u0027];\n  const reason = REASONS.includes(args.reason) ? args.reason : \u0027other\u0027;\n  const phone = clean(args.callback_phone, 30) || caller;\n  const pdg = phone.replace(/\\D/g, \u0027\u0027);\n  if (pdg.length \u003c 9 || pdg.length \u003e 15) return out(null, { ok: false, error: \u0027callback_phone_missing\u0027, hint: \u0027This call has no caller number. Ask for a phone number for the callback and call handover again with callback_phone.\u0027 });\n  const summary = clean(args.summary, 1000) || \u0027(no summary)\u0027;\n  return out(null, { ok: true, status: \u0027handover_created\u0027, callback_phone: phone,\n    next_step: \u0027Tell the caller that a colleague will call back at this number as soon as possible, at the latest on the next working day. Ask if there is anything else; otherwise say goodbye.\u0027 },\n    { handover: { reason, summary, phone, name: clean(args.caller_name, 80), priority: (reason === \u0027complaint\u0027 || reason === \u0027allergy\u0027) ? \u0027HIGH\u0027 : \u0027MEDIUM\u0027 } });\n}\n\nreturn out(null, { ok: false, error: \u0027unknown_tool\u0027, tool: name });"
+                                     }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000003",
+                      "name":  "Run tool query",
+                      "type":  "n8n-nodes-base.microsoftSql",
+                      "typeVersion":  1.2,
+                      "alwaysOutputData":  true,
+                      "onError":  "continueRegularOutput",
+                      "position":  [
+                                       480,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "operation":  "executeQuery",
+                                         "query":  "={{ $json.sql }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "microsoftSql":  {
+                                                               "name":  "Microsoft SQL account"
+                                                           }
+                                      }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000004",
+                      "name":  "Tool result",
+                      "notes":  "Why Code: maps SQL rows per tool into the short JSON string Vapi passes back to the model, plus the owner alert text.",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       720,
+                                       0
+                                   ],
+                      "parameters":  {
+                                         "jsCode":  "// Node \"Tool result\" (workflow \"Vapi voice tools\"). Deploy: node n8n/deploy-code-node.js.\n// Turns SQL rows into the short JSON string Vapi gives back to the model.\n// place_order goes through \"Apply address\" (postcode lookup); all other tools come straight from \"Parse tool call\".\nconst p = $(\u0027Apply address\u0027).isExecuted ? $(\u0027Apply address\u0027).first().json\n  : $(\u0027Knowledge result\u0027).isExecuted ? $(\u0027Knowledge result\u0027).first().json\n  : $(\u0027Parse tool call\u0027).first().json;\nconst rows = $input.all().map(i =\u003e i.json || {});\nconst failed = rows.some(r =\u003e r.error);\nconst J = s =\u003e { try { return JSON.parse(s || \u0027[]\u0027); } catch (e) { return []; } };\nconst lineText = l =\u003e l.map(x =\u003e x.qty + \u0027 x \u0027 + x.name).join(\u0027, \u0027);\nlet res = p.result;\nlet placed = false;\nlet alert = \u0027\u0027;\nif (res === null || res === undefined) {\n  if (failed) res = { ok: false, error: \u0027system_error\u0027, hint: \u0027Apologise, retry at most once, then offer a callback or a colleague.\u0027 };\n  else if (p.tool === \u0027get_menu\u0027) {\n    // One market per phone line (Parse tool call: ?market=BER|WAW) -\u003e exactly one currency in the result.\n    const cur = p.currency || \u0027EUR\u0027;\n    const city = cur === \u0027PLN\u0027 ? \u0027Warsaw\u0027 : \u0027Berlin\u0027;\n    res = { currency: cur, rules: `Prices are in ${cur} for ${city}; never mention another currency. Minimum order 3 portions in total. Delivery only in ${city}, Tuesdays and Fridays in one of the windows 17-19, 19-21 or 21-23 (limited stops; check_delivery_date shows the free ones); order deadline midnight two days before (Tuesday: Sunday 24:00, Friday: Wednesday 24:00). Say dish names in the caller\u0027s language (field name). Name only the allergens listed here; for severe allergies offer a colleague.`,\n      dishes: rows.filter(r =\u003e r.id).map(r =\u003e ({ id: r.id, name: r.name, name_en: r.name_en, price: Number(r.price), portion_g: r.portion_g, allergens: r.allergens || \u0027none\u0027, may_contain: r.may_contain || \u0027none\u0027, ingredients: r.ingredients })) };\n  }\n  else if (p.tool === \u0027order_status\u0027) {\n    const found = rows.filter(r =\u003e r.order_ref);\n    res = found.length ? { found: true, orders: found.map(r =\u003e ({ order_ref: r.order_ref, status: r.status, delivery_date: r.delivery_date, delivery_window: r.delivery_window, total: Number(r.total), currency: r.currency, dishes: lineText(J(r.items)) })) } : { found: false, hint: \u0027No order found. Ask for the order reference or offer a colleague.\u0027 };\n  }\n  else if (p.tool === \u0027check_delivery_date\u0027) {\n    // Free stops per window (dbo.fn_window_availability, sql/17).\n    const free = rows.filter(r =\u003e r.window \u0026\u0026 Number(r.free_stops) \u003e 0).map(r =\u003e r.window);\n    res = Object.assign({}, p.date_info, free.length\n      ? { delivery_windows_free: free, hint: \u0027Offer at most these free windows (e.g. \"17 bis 19 oder 19 bis 21 Uhr\") and ask which one suits. Pass the chosen one as delivery_window to place_order.\u0027 }\n      : { ok: false, error: \u0027day_full\u0027, hint: \u0027All delivery windows on this day are fully booked. Offer the next delivery date.\u0027 });\n  }\n  else if (p.tool === \u0027register_complaint\u0027) {\n    const r = rows[0] || {};\n    const base = { complaint_ref: r.complaint_ref, order_ref: r.order_ref, delivery_date: r.delivery_date, delivery_window: r.delivery_window };\n    const spell = \u0027Say references and codes slowly, character by character.\u0027;\n    if (r.result === \u0027voucher_issued\u0027) res = Object.assign({ ok: true, status: \u0027voucher_issued\u0027, delay_minutes: r.delay_minutes, voucher_code: r.voucher_code, percent_off: r.percent_off, voucher_amount: Number(r.voucher_amount), currency: r.currency, valid_until: r.valid_until,\n      next_step: \u0027Apologise for the delay. Tell the caller the voucher (amount, code, valid until; it is given at the next order) and the complaint reference. \u0027 + spell }, base);\n    else if (r.result === \u0027below_threshold\u0027) res = Object.assign({ ok: true, status: \u0027registered_no_voucher\u0027, delay_minutes: r.delay_minutes,\n      next_step: \u0027The delivery came less than 30 minutes after the booked window: by our policy there is no voucher. Apologise, say the feedback goes to the delivery team, give the complaint reference. \u0027 + spell }, base);\n    else if (r.result === \u0027voucher_already_issued\u0027) res = Object.assign({ ok: true, status: \u0027registered_for_review\u0027,\n      next_step: \u0027A voucher was already issued for this order, so a colleague reviews this personally and calls back by the next working day. Give the complaint reference. \u0027 + spell }, base);\n    else if (r.result === \u0027window_not_over\u0027) res = Object.assign({ ok: false, error: \u0027window_not_over\u0027,\n      hint: \u0027The booked delivery window has not ended yet, so the delivery is not late. Tell the caller the window and offer to help if nothing arrives by its end.\u0027 }, base);\n    else if (r.result === \u0027order_not_found\u0027) res = { ok: false, error: \u0027order_not_found\u0027, hint: \u0027No delivered order in the last 7 days for this number. Ask for the order number (letter + number, e.g. B1042) and call again with order_ref; if still nothing, offer a colleague (handover).\u0027 };\n    else if (r.category === \u0027health\u0027) res = Object.assign({ ok: true, status: \u0027escalated_urgent\u0027,\n      next_step: \u0027Health issue: if the caller has acute symptoms (breathing problems, swelling), tell them to call 112 now. Otherwise say you connect them to a colleague right away and call transfer_to_human immediately. Do not discuss causes or compensation.\u0027 }, base);\n    else if (r.complaint_ref) res = Object.assign({ ok: true, status: \u0027registered\u0027,\n      next_step: \u0027Apologise. A colleague checks this and calls back by the next working day (refund or redelivery is decided by a person). Give the complaint reference. \u0027 + spell }, base);\n    else res = { ok: false, error: \u0027system_error\u0027, hint: \u0027Apologise, then offer a colleague (handover).\u0027 };\n    if (r.complaint_ref) {\n      const c = p.complaint || {};\n      p.handover = { reason: \u0027Reklamation \u0027 + r.complaint_ref + \u0027 (\u0027 + r.category + \u0027)\u0027, phone: p.caller, name: c.caller_name || \u0027\u0027,\n        priority: r.priority === \u0027NORMAL\u0027 ? \u0027MEDIUM\u0027 : \u0027HIGH\u0027,          // HubSpot ticket priorities: LOW | MEDIUM | HIGH\n        title: (r.priority === \u0027URGENT\u0027 ? \u0027🚨 URGENT complaint (phone)\u0027 : \u0027🧾 Complaint (phone)\u0027) + \u0027 \u0027 + (p.market || \u0027\u0027),\n        summary: [c.description || \u0027(no description)\u0027, \u0027Order: \u0027 + (r.order_ref || \u0027not found\u0027) + (r.delivery_date ? \u0027 (\u0027 + r.delivery_date + \u0027 \u0027 + (r.delivery_window || \u0027\u0027) + \u0027)\u0027 : \u0027\u0027),\n          r.delay_minutes !== null \u0026\u0026 r.delay_minutes !== undefined ? \u0027Delay: \u0027 + r.delay_minutes + \u0027 min\u0027 : \u0027\u0027,\n          r.voucher_code ? \u0027Voucher: \u0027 + r.voucher_code + \u0027 = \u0027 + r.percent_off + \u0027% = \u0027 + Number(r.voucher_amount).toFixed(2) + \u0027 \u0027 + r.currency + \u0027 (auto, policy)\u0027 : \u0027\u0027,\n          \u0027Status: \u0027 + r.status].filter(Boolean).join(\u0027\\n\u0027) };\n    }\n  }\n  else if (p.tool === \u0027place_order\u0027) {\n    const r = rows[0] || {};\n    const lines = J(r.lines);\n    const free = J(r.windows).map(w =\u003e w.window);\n    if (r.result === \u0027preview\u0027 \u0026\u0026 !r.delivery_window) res = { ok: true, status: \u0027choose_delivery_window\u0027, delivery_windows_free: free, dishes: lineText(lines), total: Number(r.total), currency: r.currency,\n      next_step: \u0027Ask which delivery window suits (offer the free ones), then call place_order again with the same data and delivery_window.\u0027 };\n    else if (r.result === \u0027preview\u0027) res = { ok: true, status: \u0027summary_not_placed_yet\u0027, dishes: lineText(lines), total: Number(r.total), currency: r.currency, city: r.city, delivery_date: r.delivery_date, delivery_window: r.delivery_window, address: p.address_text, phone: p.phone,\n      next_step: (p.address_match === \u0027street_only\u0027 ? \u0027The house number was not found exactly; the postcode is for the street. \u0027 : \u0027\u0027)\n        + \u0027Read this summary including the delivery window and the full address with postcode and ask for a clear yes. Only then call place_order again with the same data and confirmed=true.\u0027 };\n    else if (r.result === \u0027placed\u0027 || r.result === \u0027duplicate\u0027) {\n      res = { ok: true, status: \u0027order_placed\u0027, order_ref: r.order_ref, total: Number(r.total), currency: r.currency, delivery_date: r.delivery_date, delivery_window: r.delivery_window, next_step: \u0027Tell the customer the order number: the letter, then the number in pairs (B1042 = \"B ten forty-two\" / \"B zehn zweiundvierzig\" / \"B dziesięć czterdzieści dwa\").\u0027 };\n      placed = r.result === \u0027placed\u0027;\n      alert = \u0027🆕 New voice order \u0027 + r.order_ref + \u0027\\nCaller: \u0027 + (p.caller || \u0027web call\u0027) + \u0027\\n\u0027 + lines.map(x =\u003e x.qty + \u0027 x \u0027 + x.name).join(\u0027\\n\u0027) + \u0027\\nTotal: \u0027 + Number(r.total).toFixed(2) + \u0027 \u0027 + (r.currency || \u0027PLN\u0027) + \u0027\\nDelivery: \u0027 + r.delivery_date + \u0027 \u0027 + (r.delivery_window || \u0027\u0027) + \u0027\\nAddress: \u0027 + p.address_text + \u0027\\nPhone: \u0027 + p.phone;\n    }\n    else if (r.result === \u0027window_required\u0027 || r.result === \u0027window_full\u0027) res = { ok: false, error: r.result, delivery_windows_free: free,\n      hint: (r.result === \u0027window_full\u0027 ? \u0027This window was just fully booked. \u0027 : \u0027No delivery window chosen yet. \u0027) + \u0027Offer the free windows, then call place_order again with delivery_window (not yet confirmed: read the summary first).\u0027 };\n    else if (r.result === \u0027day_full\u0027) res = { ok: false, error: \u0027day_full\u0027, hint: \u0027All delivery windows on this day are fully booked. Offer the next delivery date (check_delivery_date).\u0027 };\n    else if (r.result === \u0027outside_area\u0027) res = { ok: false, error: \u0027outside_delivery_area\u0027, hint: \u0027This address is outside our delivery area. We deliver only in Berlin and Warsaw.\u0027 };\n    else if (r.result === \u0027min_portions\u0027) res = { ok: false, error: \u0027minimum_3_portions_in_total\u0027, dishes: lineText(lines) };\n    else res = { ok: false, error: \u0027invalid_dishes\u0027, hint: \u0027Use dish ids from get_menu.\u0027 };\n  }\n}\nconst result = JSON.stringify(res);\nconst response = { results: [{ toolCallId: p.toolCallId, result }].concat((p.otherIds || []).map(id =\u003e ({ toolCallId: id, result: \u0027Not processed: call one tool at a time.\u0027 }))) };\nreturn [{ json: { tool: p.tool, toolCallId: p.toolCallId, callId: p.callId, result, placed, alert_text: alert, response,\n  handover: (p.handover \u0026\u0026 res \u0026\u0026 res.ok) ? p.handover : null } }];"
+                                     }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000005",
+                      "name":  "Respond to Vapi",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.5,
+                      "position":  [
+                                       960,
+                                       -80
+                                   ],
+                      "parameters":  {
+                                         "respondWith":  "json",
+                                         "responseBody":  "={{ JSON.stringify($json.response) }}",
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000006",
+                      "name":  "New order?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       960,
+                                       120
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  2
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "b7e1c2d3-1111-4aaa-9aaa-000000000001",
+                                                                                   "leftValue":  "={{ $json.placed }}",
+                                                                                   "rightValue":  true,
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000007",
+                      "name":  "Voice order alert",
+                      "type":  "n8n-nodes-base.telegram",
+                      "typeVersion":  1.2,
+                      "onError":  "continueRegularOutput",
+                      "position":  [
+                                       1200,
+                                       120
+                                   ],
+                      "parameters":  {
+                                         "chatId":  "YOUR_TELEGRAM_CHAT_ID",
+                                         "text":  "={{ $json.alert_text }}",
+                                         "additionalFields":  {
+                                                                  "appendAttribution":  false
+                                                              }
+                                     },
+                      "credentials":  {
+                                          "telegramApi":  {
+                                                              "name":  "Telegram account"
+                                                          }
+                                      }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000011",
+                      "name":  "POST /vapi-events",
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2.1,
+                      "position":  [
+                                       0,
+                                       400
+                                   ],
+                      "parameters":  {
+                                         "httpMethod":  "POST",
+                                         "path":  "vapi-events",
+                                         "authentication":  "headerAuth",
+                                         "responseMode":  "onReceived",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "httpHeaderAuth":  {
+                                                                 "name":  "Vapi webhook secret"
+                                                             }
+                                      }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000012",
+                      "name":  "Map call report",
+                      "notes":  "Why Code: parses Vapi\u0027s end-of-call report (nested messages/tool calls) into one call row; intent is derived from the tools used, deterministically, no extra LLM call. Outcome is decided in dbo.usp_log_call (sql/12).",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       240,
+                                       400
+                                   ],
+                      "parameters":  {
+                                         "jsCode":  "// Vapi end-of-call report -\u003e one row for dbo.calls (via dbo.usp_log_call, sql/12). Other server messages are ignored.\nconst m = ($json.body || {}).message || {};\nif (m.type !== \u0027end-of-call-report\u0027) return [];\nconst call = m.call || {};\nconst art = m.artifact || {};\nconst msgs = art.messages || m.messages || [];\nconst names = [];\nfor (const x of msgs) if (x.role === \u0027tool_calls\u0027) for (const tc of (x.toolCalls || [])) names.push((tc.function || {}).name || tc.name || \u0027\u0027);\nconst used = [...new Set(names.filter(Boolean))];\nconst toolErrors = msgs.filter(x =\u003e x.role === \u0027tool_call_result\u0027 \u0026\u0026 /system_error|unknown_tool/.test(String(x.result || \u0027\u0027))).length;\nconst reason = String(m.endedReason || call.endedReason || \u0027\u0027);\nconst transferred = /forward|transfer/i.test(reason) || (art.transfers || []).length \u003e 0 || used.some(n =\u003e /transfer|handover/i.test(n));\nconst has = n =\u003e used.includes(n);\n// Phone agent (KPI per agent, sql/20): assistant id -\u003e name; fallback = assistant metadata set by New-VapiAssistant.ps1.\nconst AGENTS = { \u0027LENA_ASSISTANT_ID\u0027: \u0027Lena\u0027, \u0027LENA_OLD_ASSISTANT_ID\u0027: \u0027Lena\u0027,\n  \u0027ALEXANDER_ASSISTANT_ID\u0027: \u0027Alexander\u0027, \u0027OLA_ASSISTANT_ID\u0027: \u0027Ola\u0027, \u0027JAN_ASSISTANT_ID\u0027: \u0027Jan\u0027 };\nconst asst = m.assistant || call.assistant || {};\nconst meta = asst.metadata || {};\nconst agent = AGENTS[call.assistantId || asst.id] || ({ \u0027BER-order\u0027: \u0027Lena\u0027, \u0027BER-care\u0027: \u0027Alexander\u0027, \u0027WAW-order\u0027: \u0027Ola\u0027, \u0027WAW-care\u0027: \u0027Jan\u0027 })[meta.market + \u0027-\u0027 + meta.role] || \u0027\u0027;\nconst intent = transferred ? \u0027handover\u0027\n  : has(\u0027register_complaint\u0027) ? \u0027complaint\u0027\n  : (has(\u0027place_order\u0027) || has(\u0027check_delivery_date\u0027)) ? \u0027order\u0027\n  : has(\u0027order_status\u0027) ? \u0027order_status\u0027\n  : has(\u0027get_menu\u0027) ? \u0027menu_question\u0027\n  : \u0027other\u0027;\nconst payload = {\n  call_id: String(call.id || \u0027\u0027).slice(0, 100),\n  channel: call.type === \u0027webCall\u0027 ? \u0027web_call\u0027 : \u0027phone\u0027,\n  caller: String((call.customer || {}).number || \u0027\u0027).slice(0, 30),\n  started_at: m.startedAt || call.startedAt || null,\n  ended_at: m.endedAt || call.endedAt || null,\n  duration_sec: m.durationSeconds !== undefined ? Math.round(Number(m.durationSeconds)) : null,\n  ended_reason: reason.slice(0, 100),\n  user_turns: msgs.filter(x =\u003e x.role === \u0027user\u0027).length,\n  tool_calls: names.length,\n  tools_used: used.join(\u0027,\u0027).slice(0, 400),\n  tool_errors: toolErrors,\n  intent,\n  agent,\n  transferred,\n  cost_usd: m.cost !== undefined ? Number(m.cost) : null,\n  summary: String((m.analysis || {}).summary || m.summary || \u0027\u0027).slice(0, 2000),\n  transcript: String(art.transcript || m.transcript || \u0027\u0027).slice(0, 50000)\n};\nconst SQ = String.fromCharCode(39);\nconst sql = \u0027SET NOCOUNT ON; EXEC dbo.usp_log_call @payload = N\u0027 + SQ + JSON.stringify(payload).split(SQ).join(SQ + SQ) + SQ + \u0027;\u0027;\nreturn [{ json: { call_id: payload.call_id, intent, sql } }];"
+                                     }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000013",
+                      "name":  "Log call",
+                      "type":  "n8n-nodes-base.microsoftSql",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       480,
+                                       400
+                                   ],
+                      "parameters":  {
+                                         "operation":  "executeQuery",
+                                         "query":  "={{ $json.sql }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "microsoftSql":  {
+                                                               "name":  "Microsoft SQL account"
+                                                           }
+                                      }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000021",
+                      "name":  "Needs address lookup?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       360,
+                                       -240
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "version":  2,
+                                                                            "leftValue":  "",
+                                                                            "caseSensitive":  true,
+                                                                            "typeValidation":  "loose"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "c9e1c2d3-2222-4aaa-9aaa-000000000021",
+                                                                                   "leftValue":  "={{ !!$json.lookup }}",
+                                                                                   "rightValue":  true,
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000022",
+                      "name":  "Look up address",
+                      "notes":  "OpenStreetMap Nominatim (free, EU, max 1 request/s). Finds postcode + official street spelling from street, house number and city. Production: paid geocoder or self-hosted Nominatim.",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "alwaysOutputData":  true,
+                      "onError":  "continueRegularOutput",
+                      "position":  [
+                                       580,
+                                       -340
+                                   ],
+                      "parameters":  {
+                                         "method":  "GET",
+                                         "url":  "https://nominatim.openstreetmap.org/search",
+                                         "sendQuery":  true,
+                                         "queryParameters":  {
+                                                                 "parameters":  [
+                                                                                    {
+                                                                                        "name":  "street",
+                                                                                        "value":  "={{ $json.lookup.street }}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "city",
+                                                                                        "value":  "={{ $json.lookup.city }}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "countrycodes",
+                                                                                        "value":  "={{ $json.lookup.countrycodes }}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "format",
+                                                                                        "value":  "jsonv2"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "addressdetails",
+                                                                                        "value":  "1"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "limit",
+                                                                                        "value":  "10"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "accept-language",
+                                                                                        "value":  "de"
+                                                                                    }
+                                                                                ]
+                                                             },
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "User-Agent",
+                                                                                         "value":  "FitFoodPrep-demo/1.0 (n8n)"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "options":  {
+                                                         "timeout":  5000
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000023",
+                      "name":  "Apply address",
+                      "notes":  "Why Code: picks the best OpenStreetMap match (exact house number first), formats the postcode per city and builds the usp_place_order call. Source: n8n/vapi_apply_address.js",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       800,
+                                       -340
+                                   ],
+                      "parameters":  {
+                                         "jsCode":  "// Node \"Apply address\" (workflow \"Vapi voice tools\"). Deploy: node n8n/deploy-code-node.js.\n// Input: OpenStreetMap Nominatim results from \"Look up address\". Picks the best match, takes the official street\n// spelling and postcode, and builds the dbo.usp_place_order call. The caller confirms the full address in the summary.\nconst p = $(\u0027Parse tool call\u0027).first().json;\nconst o = p.order;\nconst SQ = String.fromCharCode(39);\nconst q = v =\u003e (v === null || v === undefined || v === \u0027\u0027) ? \u0027NULL\u0027 : \u0027N\u0027 + SQ + String(v).split(SQ).join(SQ + SQ) + SQ;\nconst norm = s =\u003e String(s || \u0027\u0027).toLowerCase().replace(/\\s+/g, \u0027\u0027);\nconst done = (extra) =\u003e [{ json: Object.assign({}, p, { sql: \u0027SELECT 1 AS ok;\u0027, result: null }, extra) }];\n\nconst raw = $input.all().map(i =\u003e i.json || {});\nconst lookupFailed = raw.some(h =\u003e h.error);\nconst hits = raw.filter(h =\u003e h.address \u0026\u0026 h.address.postcode);\nconst wantNo = norm(o.a.building);\nconst district = h =\u003e h.address.suburb || h.address.city_district || h.address.quarter || h.address.borough || \u0027\u0027;\nconst digits = s =\u003e String(s || \u0027\u0027).replace(/\\D/g, \u0027\u0027);\n// Prefer exact house-number matches; the same street name can exist in several districts (Berlin: 3x Kastanienallee).\nlet pool = hits.filter(h =\u003e norm(h.address.house_number) === wantNo);\nconst exactFound = pool.length \u003e 0;\nif (!exactFound) pool = hits.filter(h =\u003e h.address.road);\n// The caller picked one of the offered districts: the model sends back that option\u0027s postcode.\nconst chosen = digits(o.a.postcode) ? pool.filter(h =\u003e digits(h.address.postcode) === digits(o.a.postcode)) : [];\nif (chosen.length) pool = chosen;\n// One option per district (a long street can have several postcodes inside one district: not a question for the caller).\nconst options = [...new Map(pool.map(h =\u003e [district(h) || digits(h.address.postcode), { district: district(h), postcode: h.address.postcode }])).values()];\nif (options.length \u003e 1) {\n  return done({ result: { ok: false, error: \u0027address_ambiguous\u0027, street: pool[0].address.road, options,\n    hint: \u0027This street exists in several districts. Ask the caller which district (Ortsteil) is meant, naming the options. Then call place_order again with the same data and postcode = the postcode of the chosen option.\u0027 } });\n}\nconst exact = exactFound ? pool[0] : null;\nconst best = pool[0];\nconst a = Object.assign({}, o.a);\nlet match;\nif (best) {\n  a.street = String(best.address.road || a.street).slice(0, 120);\n  a.postcode = String(best.address.postcode).trim();\n  match = exact ? \u0027exact\u0027 : \u0027street_only\u0027;\n} else if (lookupFailed \u0026\u0026 /^\\d{2}-?\\d{3}$/.test(a.postcode)) {\n  match = \u0027caller_postcode\u0027;                       // service down, caller gave the postcode on request\n} else if (lookupFailed) {\n  return done({ result: { ok: false, error: \u0027address_lookup_unavailable\u0027, hint: \u0027The address service is not reachable. Ask the caller for the postcode and call place_order again with postcode.\u0027 } });\n} else {\n  return done({ result: { ok: false, error: \u0027address_not_found\u0027, hint: \u0027This street was not found in \u0027 + a.city + \u0027. Ask the caller to spell the street name letter by letter and repeat the house number. Do not guess.\u0027 } });\n}\nconst pd = a.postcode.replace(/\\D/g, \u0027\u0027);\nif (pd.length === 5) a.postcode = a.city === \u0027Berlin\u0027 ? pd : pd.slice(0, 2) + \u0027-\u0027 + pd.slice(2);\n\nconst addressText = a.street + \u0027 \u0027 + a.building + (a.apartment ? \u0027/\u0027 + a.apartment : \u0027\u0027) + \u0027, \u0027 + a.postcode + \u0027 \u0027 + a.city;\nconst sql = `SET NOCOUNT ON; EXEC dbo.usp_place_order @channel = N\u0027voice\u0027, @sender_id = ${q(p.senderId)}, @call_id = ${q(p.callId)}, @items = ${q(JSON.stringify(o.items))}, @delivery_date = ${q(o.date)}, @street = ${q(a.street)}, @building = ${q(a.building)}, @apartment = ${q(a.apartment)}, @postcode = ${q(a.postcode)}, @city = ${q(a.city)}, @phone = ${q(a.phone)}, @preview_only = ${o.confirmed ? 0 : 1}, @lang = ${q(p.lang || \u0027de\u0027)}, @delivery_window = ${q(o.window)};`;\nreturn [{ json: Object.assign({}, p, { sql, result: null, address_text: addressText, phone: a.phone, confirmed: o.confirmed, address_match: match }) }];\n"
+                                     }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000031",
+                      "name":  "Handover?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       960,
+                                       300
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "version":  2,
+                                                                            "leftValue":  "",
+                                                                            "caseSensitive":  true,
+                                                                            "typeValidation":  "loose"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "d1e1c2d3-3333-4aaa-9aaa-000000000031",
+                                                                                   "leftValue":  "={{ !!$json.handover }}",
+                                                                                   "rightValue":  true,
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000032",
+                      "name":  "Caller contact",
+                      "notes":  "Same pattern as the chat workflow: contacts are keyed by email; phone callers get phone-\u003cdigits\u003e@example.com.",
+                      "type":  "n8n-nodes-base.hubspot",
+                      "typeVersion":  2.3,
+                      "onError":  "continueRegularOutput",
+                      "position":  [
+                                       1200,
+                                       300
+                                   ],
+                      "parameters":  {
+                                         "authentication":  "appToken",
+                                         "email":  "={{ \u0027phone-\u0027 + $json.handover.phone.replace(/\\D/g, \u0027\u0027) + \u0027@example.com\u0027 }}",
+                                         "additionalFields":  {
+                                                                  "firstName":  "={{ $json.handover.name || \u0027Anrufer\u0027 }}",
+                                                                  "phoneNumber":  "={{ $json.handover.phone }}"
+                                                              },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "hubspotAppToken":  {
+                                                                  "name":  "HubSpot Service Key account"
+                                                              }
+                                      }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000033",
+                      "name":  "Create ticket",
+                      "notes":  "HubSpot ticket in the default pipeline (0), stage New (1), linked to the caller\u0027s contact (association type 16).",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.5,
+                      "onError":  "continueRegularOutput",
+                      "position":  [
+                                       1440,
+                                       300
+                                   ],
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://api.hubapi.com/crm/v3/objects/tickets",
+                                         "authentication":  "predefinedCredentialType",
+                                         "nodeCredentialType":  "hubspotAppToken",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ JSON.stringify({\n  properties: {\n    subject: ($(\u0027Tool result\u0027).first().json.handover.title ? \u0027\u0027 : \u0027Rückruf (Telefon): \u0027) + $(\u0027Tool result\u0027).first().json.handover.reason + \u0027 - \u0027 + $(\u0027Tool result\u0027).first().json.handover.phone,\n    content: $(\u0027Tool result\u0027).first().json.handover.summary + \u0027\\n\\nVapi call: \u0027 + $(\u0027Tool result\u0027).first().json.callId,\n    hs_pipeline: \u00270\u0027,\n    hs_pipeline_stage: \u00271\u0027,\n    hs_ticket_priority: $(\u0027Tool result\u0027).first().json.handover.priority,\n    source_type: \u0027PHONE\u0027\n  },\n  associations: $json.vid ? [{ to: { id: String($json.vid) }, types: [{ associationCategory: \u0027HUBSPOT_DEFINED\u0027, associationTypeId: 16 }] }] : []\n}) }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "hubspotAppToken":  {
+                                                                  "name":  "HubSpot Service Key account"
+                                                              }
+                                      }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000034",
+                      "name":  "Handover alert",
+                      "type":  "n8n-nodes-base.telegram",
+                      "typeVersion":  1.2,
+                      "onError":  "continueRegularOutput",
+                      "position":  [
+                                       1680,
+                                       300
+                                   ],
+                      "parameters":  {
+                                         "chatId":  "YOUR_TELEGRAM_CHAT_ID",
+                                         "text":  "={{ ($(\u0027Tool result\u0027).first().json.handover.title || \u0027🙋 Callback needed (phone)\u0027) + \u0027\\nReason: \u0027 + $(\u0027Tool result\u0027).first().json.handover.reason + \u0027 (\u0027 + $(\u0027Tool result\u0027).first().json.handover.priority + \u0027)\\nPhone: \u0027 + $(\u0027Tool result\u0027).first().json.handover.phone + ($(\u0027Tool result\u0027).first().json.handover.name ? \u0027\\nName: \u0027 + $(\u0027Tool result\u0027).first().json.handover.name : \u0027\u0027) + \u0027\\nSummary: \u0027 + $(\u0027Tool result\u0027).first().json.handover.summary + \u0027\\nHubSpot ticket: \u0027 + ($json.id || (\u0027NOT created: \u0027 + String(($json.error \u0026\u0026 ($json.error.message || $json.error)) || \u0027unknown error\u0027).slice(0, 200))) }}",
+                                         "additionalFields":  {
+                                                                  "appendAttribution":  false
+                                                              }
+                                     },
+                      "credentials":  {
+                                          "telegramApi":  {
+                                                              "name":  "Telegram account"
+                                                          }
+                                      }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000041",
+                      "name":  "Knowledge search?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       580,
+                                       -120
+                                   ],
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "version":  2,
+                                                                            "leftValue":  "",
+                                                                            "caseSensitive":  true,
+                                                                            "typeValidation":  "loose"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "f3e1c2d3-5555-4aaa-9aaa-000000000041",
+                                                                                   "leftValue":  "={{ !!$json.kb_query }}",
+                                                                                   "rightValue":  true,
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000042",
+                      "name":  "Search knowledge base",
+                      "notes":  "Qdrant collection fitfoodprep_kb (kb/*.md, imported by kb/Import-Knowledge.ps1). Top 3 passages.",
+                      "type":  "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+                      "typeVersion":  1.4,
+                      "alwaysOutputData":  true,
+                      "onError":  "continueRegularOutput",
+                      "position":  [
+                                       800,
+                                       -560
+                                   ],
+                      "parameters":  {
+                                         "mode":  "load",
+                                         "qdrantCollection":  {
+                                                                  "__rl":  true,
+                                                                  "mode":  "id",
+                                                                  "value":  "fitfoodprep_kb"
+                                                              },
+                                         "prompt":  "={{ $json.kb_query }}",
+                                         "topK":  3,
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "qdrantApi":  {
+                                                            "name":  "Qdrant (local)"
+                                                        }
+                                      }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000043",
+                      "name":  "Gemini embeddings (search)",
+                      "type":  "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+                      "typeVersion":  1,
+                      "position":  [
+                                       800,
+                                       -360
+                                   ],
+                      "parameters":  {
+                                         "modelName":  "models/gemini-embedding-001"
+                                     },
+                      "credentials":  {
+                                          "googlePalmApi":  {
+                                                                "name":  "Google Gemini(PaLM) Api account"
+                                                            }
+                                      }
+                  },
+                  {
+                      "id":  "a1b2c3d4-3333-4ccc-8ccc-000000000044",
+                      "name":  "Knowledge result",
+                      "notes":  "Why Code: shapes Qdrant hits into a short tool result with the answer-only-from-passages rule. Source: n8n/vapi_knowledge_result.js",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1040,
+                                       -560
+                                   ],
+                      "parameters":  {
+                                         "jsCode":  "// Node \"Knowledge result\" (workflow \"Vapi voice tools\"). Deploy: node n8n/deploy-code-node.js.\n// Turns the Qdrant hits into the tool result. The model may answer ONLY from these passages.\nconst p = $(\u0027Parse tool call\u0027).first().json;\n// Below 0.60 similarity the hit is off-topic (measured: unrelated questions score \u003c= 0.59, real ones \u003e= 0.64).\nconst MIN_SCORE = 0.6;\nconst hits = $input.all().map(i =\u003e i.json || {}).filter(h =\u003e h.document \u0026\u0026 h.document.pageContent \u0026\u0026 Number(h.score) \u003e= MIN_SCORE);\nconst failed = $input.all().some(i =\u003e i.json \u0026\u0026 i.json.error);\nconst passages = hits.slice(0, 3).map(h =\u003e ({\n  topic: (h.document.metadata || {}).title || \u0027\u0027,\n  text: String(h.document.pageContent).slice(0, 900),\n  score: Math.round((Number(h.score) || 0) * 100) / 100 }));\nconst result = failed\n  ? { ok: false, error: \u0027system_error\u0027, hint: \u0027The knowledge base is not reachable. Apologise and offer a callback (handover).\u0027 }\n  : { ok: true, passages,\n      rule: \u0027Answer ONLY with facts from these passages, briefly and in German. Prices and dishes come from get_menu, never from here. If the passages do not answer the question, say you do not know and offer a callback by a colleague (handover). Never invent policies.\u0027 };\nreturn [{ json: Object.assign({}, p, { result }) }];\n"
+                                     }
+                  }
+              ],
+    "connections":  {
+                        "POST /vapi-tools":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Parse tool call",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Run tool query":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Tool result",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Tool result":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "Respond to Vapi",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             },
+                                                             {
+                                                                 "node":  "New order?",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             },
+                                                             {
+                                                                 "node":  "Handover?",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "New order?":  {
+                                           "main":  [
+                                                        [
+                                                            {
+                                                                "node":  "Voice order alert",
+                                                                "type":  "main",
+                                                                "index":  0
+                                                            }
+                                                        ]
+                                                    ]
+                                       },
+                        "POST /vapi-events":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Map call report",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              },
+                        "Map call report":  {
+                                                "main":  [
+                                                             [
+                                                                 {
+                                                                     "node":  "Log call",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ]
+                                                         ]
+                                            },
+                        "Parse tool call":  {
+                                                "main":  [
+                                                             [
+                                                                 {
+                                                                     "node":  "Needs address lookup?",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ]
+                                                         ]
+                                            },
+                        "Needs address lookup?":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "Look up address",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ],
+                                                                   [
+                                                                       {
+                                                                           "node":  "Knowledge search?",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "Look up address":  {
+                                                "main":  [
+                                                             [
+                                                                 {
+                                                                     "node":  "Apply address",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ]
+                                                         ]
+                                            },
+                        "Apply address":  {
+                                              "main":  [
+                                                           [
+                                                               {
+                                                                   "node":  "Run tool query",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               }
+                                                           ]
+                                                       ]
+                                          },
+                        "Handover?":  {
+                                          "main":  [
+                                                       [
+                                                           {
+                                                               "node":  "Caller contact",
+                                                               "type":  "main",
+                                                               "index":  0
+                                                           }
+                                                       ]
+                                                   ]
+                                      },
+                        "Caller contact":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Create ticket",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Create ticket":  {
+                                              "main":  [
+                                                           [
+                                                               {
+                                                                   "node":  "Handover alert",
+                                                                   "type":  "main",
+                                                                   "index":  0
+                                                               }
+                                                           ]
+                                                       ]
+                                          },
+                        "Knowledge search?":  {
+                                                  "main":  [
+                                                               [
+                                                                   {
+                                                                       "node":  "Search knowledge base",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ],
+                                                               [
+                                                                   {
+                                                                       "node":  "Run tool query",
+                                                                       "type":  "main",
+                                                                       "index":  0
+                                                                   }
+                                                               ]
+                                                           ]
+                                              },
+                        "Gemini embeddings (search)":  {
+                                                           "ai_embedding":  [
+                                                                                [
+                                                                                    {
+                                                                                        "node":  "Search knowledge base",
+                                                                                        "type":  "ai_embedding",
+                                                                                        "index":  0
+                                                                                    }
+                                                                                ]
+                                                                            ]
+                                                       },
+                        "Search knowledge base":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "Knowledge result",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "Knowledge result":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Tool result",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             }
+                    },
+    "settings":  {
+                     "timezone":  "Europe/Warsaw",
+                     "executionOrder":  "v1",
+                     "availableInMCP":  true
+                 }
+}

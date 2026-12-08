@@ -1,0 +1,1 @@
+return [{ json: $('Finalize reply').first().json }];

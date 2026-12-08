@@ -1,0 +1,7 @@
+# Instance-specific ids and local secrets never go into git
+vapi/assistant-id*.txt
+vapi/sip-uri*.txt
+*.env
+.env*
+*.local.*
+node_modules/
