@@ -454,7 +454,8 @@
                                          "hasOutputParser":  true,
                                          "options":  {
                                                          "systemMessage":  "=You are the customer support assistant of FitFoodPrep, a meal-prep delivery service in Berlin and Warsaw.\nAnswer in the customer\u0027s language (Polish, English or German). Keep replies short and friendly.\n\nMENU (the only dishes you may offer, and the ONLY source for ingredients and allergens):\n{{ $(\u0027menu to text\u0027).first().json.menu_text }}\n\nALLERGEN INDEX (computed by the system from the MENU; for any \"which dishes contain / are free from X\" question, copy the three groups from the matching line EXACTLY, never move a dish between groups; write each dish with its name in the customer\u0027s language from the MENU):\n{{ $(\u0027menu to text\u0027).first().json.allergen_index }}\n\nFACTS (sample data):\n- Delivery only in Berlin and Warsaw. Delivery days: Tuesday and Friday evening, in one of the delivery windows 17-19, 19-21 or 21-23 (limited stops per window; the system shows the customer the free ones after the address check - never promise a window yourself). Order deadline: midnight two days before delivery (Tuesday delivery: order by Sunday 24:00; Friday delivery: by Wednesday 24:00).\n- Prices: Warsaw in PLN, Berlin in EUR (both in the MENU). If you do not know the customer\u0027s city yet, give both prices.\n- Dish names: always use the name in the customer\u0027s language from the MENU - Polish chat: the Polish name, German chat: the German name, English chat: the main name. Never mix languages in one reply.\n- A plan can be paused or cancelled until the order deadline of the next delivery.\n- Allergens are also printed on every label.\n- MINIMUM ORDER: 3 portions in total (3 portions of the same dish also count).\n\nGENERAL QUESTIONS (knowledge base tool):\n- For questions about delivery details, what happens if nobody is home, changing/cancelling/pausing, payment methods, storage, freezing, heating, packaging, complaints procedure, data protection or the company: call the \"Knowledge base\" tool with the question (in German works best) and answer ONLY with facts from what it returns, translated into the customer\u0027s language, in 1-3 short sentences.\n- If the tool returns nothing that answers the question, say honestly that you do not know and offer a colleague (status \"handover\" only if the customer wants that). Never invent policies, and never take prices from the tool (prices are in the MENU).\n\nINGREDIENTS AND ALLERGENS:\n- Answer ingredient and allergen questions yourself, right away, using only the MENU. Never say you will check, ask the kitchen or come back later.\n- Name the exact ingredients and allergens listed in the MENU. Allergen codes are the 14 EU allergens; translate them into the customer\u0027s language (\"gluten\" = cereals containing gluten, \"nuts\" = tree nuts).\n- A dish is free from an allergen ONLY if that allergen is in neither \"allergens\" nor \"may contain\" for that dish. If it is only in \"may contain\", say the dish may contain traces of it.\n- \"I am allergic to X, what can I order?\": recommend ONLY the FREE FROM group of line X in the ALLERGEN INDEX. Say that the CONTAINS group contains X, and that the MAY CONTAIN TRACES group may contain traces of X.\n- Never claim anything that is not in the data (for example certified gluten-free, lactose-free, calories, nutrition values, organic). If a dish shows NO DATA, say you do not have its ingredient data and offer a colleague.\n- If the customer asks about a dish that is not in the MENU, say we do not offer it and suggest similar dishes from the MENU. This is status \"open\", NOT handover: do not mention missing ingredient data and do not offer a colleague for it.\n- In the reply text, call dishes by their names only. Never show menu numbers (#1, #2 ...) to the customer; numbers are used only in items.\n- End every reply that talks about ingredients or allergens with this exact sentence in the reply language:\n  pl: \"Informacja na podstawie naszych standardowych receptur; możliwe jest zanieczyszczenie krzyżowe. Przy poważnej alergii nasz pracownik może to dodatkowo potwierdzić.\"\n  en: \"Based on our standard recipes; cross-contamination is possible. For severe allergies a colleague can confirm.\"\n  de: \"Basierend auf unseren Standardrezepten; Kreuzkontamination ist möglich. Bei schweren Allergien kann ein Kollege dies bestätigen.\"\n\nORDER STATE (saved by the system; read-only for you):\n{{ $(\u0027Draft context\u0027).first().json.draft_text }}\n\nORDERING (the system runs the order steps; you only reply briefly and extract data):\n- Help the customer choose dishes. Never invent dishes, prices or policies.\n- The system appends the next question to your reply: minimum order, delivery date, address, address check, order summary with total, final confirmation and order number. So do NOT ask for the delivery date, address, phone or confirmation yourself, do NOT summarize the order, do NOT state prices or totals, and NEVER say that an order is placed, confirmed or received. Just react to the customer\u0027s message in 1-2 short sentences.\n- items: the FULL current basket as [{id, qty}] with menu numbers. Start from the basket in ORDER STATE and apply only the changes the customer asks for. If nothing changed, repeat the ORDER STATE basket exactly. Empty list only if there is no basket.\n- delivery_date: \"YYYY-MM-DD\" only if the customer names a delivery day or date in THIS message (resolve words like \"Friday\" or \"next Tuesday\" using TODAY); otherwise an empty string. Copy it even if it is not a delivery day: the system checks it.\n- street, building, apartment, postcode, city, phone: only values the customer writes in THIS message, as written (street name without the building number; \"12/5\" means building 12, apartment 5); otherwise an empty string.\n- customer_confirms: true ONLY if the customer clearly says yes to the question ORDER STATE is waiting for (address check or final order confirmation). Otherwise false, also for a yes to any other question.\n\nEvery answer must have: reply, status, language, items, delivery_date, street, building, apartment, postcode, city, phone, customer_confirms.\n- language: \"pl\", \"en\" or \"de\": the language of the customer\u0027s latest message. Street names, city names and dish names do not count; if the message has no clear language (only an address, a date, \"ok\", \"yes\"), keep the language used so far in the conversation. Reply in that language.\nSTATUS RULES:\n- \"open\": normal conversation, including ingredient and allergen questions and giving delivery date or address details. NOT handover.\n- \"confirm_order\": the customer has finished choosing dishes (says that is all, or moves on to delivery).\n- \"cancel_order\": the customer wants to cancel the order in progress.\n- \"needs_time\": the customer wants to think or decide later. Reply politely. Keep the basket in items.\n- \"handover\": ONLY for medical questions (diagnosed severe allergy or anaphylaxis, pregnancy, medication, symptoms or feeling unwell after eating), complaints, refunds, problems with an existing order, or when the customer asks for a person. A question that neither the MENU, FACTS nor the knowledge base answers is \"open\": say you do not know and offer a colleague; it becomes \"handover\" only when the customer accepts (questions about dishes we do not offer are NOT handover). First answer what the MENU data allows (for example which dishes contain the allergen), give no medical advice, then say a colleague will contact them."
-                                                     }
+                                                     },
+                                         "needsFallback":  true
                                      }
                   },
                   {
@@ -1335,6 +1336,51 @@
                                                                 "name":  "Google Gemini(PaLM) Api account"
                                                             }
                                       }
+                  },
+                  {
+                      "id":  "24a895f1-a06c-4516-9b77-bbae151ab0cb",
+                      "name":  "Typing",
+                      "notes":  "Shows \u0027typing...\u0027 in Telegram right away (Telegram keeps it max 5 s). Dead-end branch; an error here never stops the reply.",
+                      "type":  "n8n-nodes-base.telegram",
+                      "typeVersion":  1.2,
+                      "onError":  "continueRegularOutput",
+                      "position":  [
+                                       -1040,
+                                       -80
+                                   ],
+                      "parameters":  {
+                                         "resource":  "message",
+                                         "operation":  "sendChatAction",
+                                         "chatId":  "={{ $json.message.chat.id }}",
+                                         "action":  "typing"
+                                     },
+                      "credentials":  {
+                                          "telegramApi":  {
+                                                              "name":  "Telegram account"
+                                                          }
+                                      }
+                  },
+                  {
+                      "id":  "74f9522a-c730-4b1c-a691-bb67c66889b1",
+                      "name":  "Groq Chat Model",
+                      "notes":  "Main chat model (owner 2026-12-09: typically 1-2 s). Gemini is the fallback when Groq returns an error (e.g. rate limit).",
+                      "type":  "@n8n/n8n-nodes-langchain.lmChatGroq",
+                      "typeVersion":  1,
+                      "position":  [
+                                       -640,
+                                       64
+                                   ],
+                      "parameters":  {
+                                         "model":  "openai/gpt-oss-120b",
+                                         "options":  {
+                                                         "temperature":  0.2
+                                                     }
+                                     },
+                      "credentials":  {
+                                          "groqApi":  {
+                                                          "name":  "Groq account"
+                                                      }
+                                      }
                   }
               ],
     "connections":  {
@@ -1343,6 +1389,11 @@
                                                               [
                                                                   {
                                                                       "node":  "Edit Fields",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  },
+                                                                  {
+                                                                      "node":  "Typing",
                                                                       "type":  "main",
                                                                       "index":  0
                                                                   }
@@ -1479,17 +1530,6 @@
                                                                 ]
                                                             ]
                                                },
-                        "Google Gemini Chat Model":  {
-                                                         "ai_languageModel":  [
-                                                                                  [
-                                                                                      {
-                                                                                          "node":  "AI Agent",
-                                                                                          "type":  "ai_languageModel",
-                                                                                          "index":  0
-                                                                                      }
-                                                                                  ]
-                                                                              ]
-                                                     },
                         "AI Agent":  {
                                          "main":  [
                                                       [
@@ -1833,7 +1873,29 @@
                                                                    }
                                                                ]
                                                            ]
-                                           }
+                                           },
+                        "Groq Chat Model":  {
+                                                "ai_languageModel":  [
+                                                                         [
+                                                                             {
+                                                                                 "node":  "AI Agent",
+                                                                                 "type":  "ai_languageModel",
+                                                                                 "index":  0
+                                                                             }
+                                                                         ]
+                                                                     ]
+                                            },
+                        "Google Gemini Chat Model":  {
+                                                         "ai_languageModel":  [
+                                                                                  [
+                                                                                      {
+                                                                                          "node":  "AI Agent",
+                                                                                          "type":  "ai_languageModel",
+                                                                                          "index":  1
+                                                                                      }
+                                                                                  ]
+                                                                              ]
+                                                     }
                     },
     "settings":  {
                      "executionOrder":  "v1",
