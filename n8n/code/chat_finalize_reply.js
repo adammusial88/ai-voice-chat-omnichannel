@@ -77,7 +77,13 @@ let AREAS = [];
 try { AREAS = JSON.parse($('Load draft').first().json.areas_json || '[]'); } catch (e) { AREAS = []; }
 if (!AREAS.length) AREAS = [{ code: 'WAW', city: 'Warszawa', aliases: 'warszawa,warsaw,warschau,varsovie,varsovia', postcode_format: 'NN-NNN', postcode_min: 0, postcode_max: 4999, currency: 'PLN' }];
 const aliasesOf = a => String(a.aliases || '').split(',').map(plain).filter(Boolean);
-const areaByCity = c => AREAS.find(a => aliasesOf(a).includes(plain(c))) || null;
+// Polish declension: "we Warszawie", "z Warszawy", "w Berlinie" must count as the city. Only these endings, so a street
+// such as "Warszawska" is not taken for the city.
+const CITY_ENDINGS = ['', 'a', 'e', 'y', 'ie', 'u', 'em', 'owi'];
+const cityForms = al => { const base = al.endsWith('a') ? al.slice(0, -1) : al; return new Set(CITY_ENDINGS.map(e => base + e).concat(al)); };
+const wordsOf = s => plain(s).split(/[^a-z]+/).filter(Boolean);
+const mentionsAlias = (s, a) => { const ws = wordsOf(s); return aliasesOf(a).some(al => plain(s).includes(al) || ws.some(w => cityForms(al).has(w))); };
+const areaByCity = c => AREAS.find(a => aliasesOf(a).includes(plain(c))) || AREAS.find(a => mentionsAlias(c, a)) || null;
 // Postcode format depends on the city: Berlin 10115 (5 digits), Warsaw 00-950. Guess the city from this message or the draft.
 const guessArea = (ext.city && areaByCity(String(ext.city))) || (draft.city && areaByCity(draft.city)) || null;
 const fmtPostcode = v => {
@@ -90,7 +96,7 @@ const msgPlain = plain(src.text);
 const msgDigits = String(src.text || '').replace(/\D/g, '');
 const inMsg = (f, v) => {
   if (f === 'phone' || f === 'postcode') { const dg = v.replace(/\D/g, ''); return dg.length > 0 && msgDigits.includes(dg); }
-  if (f === 'city' && areaByCity(v)) return aliasesOf(areaByCity(v)).some(a => msgPlain.includes(a));
+  if (f === 'city' && areaByCity(v)) return mentionsAlias(src.text, areaByCity(v));
   const p = plain(v).replace(/^(ul|al|ulica|aleja|os|pl)\.?\s+/, '');
   return p.length > 0 && msgPlain.includes(p);
 };
@@ -178,11 +184,15 @@ let win = (dateChanged || cityChanged) ? null : (draft.delivery_window || null);
 let winError = null, windowChanged = false;
 const msgText = String(src.text || '');
 const rangeInMsg = /\b(1[0-9]|2[0-3])(?::00)?\s*(?:-|–|—|do|to|bis)\s*(1[0-9]|2[0-3])\b/i.test(msgText);
-if (area && deliveryDate && (['delivery_window', 'final_confirm'].includes(hasDraft ? draft.step : 'basket') || rangeInMsg)) {
+// A clear time given before the window step ("piątek o 17", "um 19 Uhr", "17:00") is remembered, so the customer is
+// not asked for the window again. Without a city yet it is kept unchecked; the free-stop check below runs once the city is known.
+const timeInMsg = /\b(?:o|od|na|godz\.?|godzin[aeiy]?|um|ab|gegen|at|from)\s+(?:godz\.?\s*)?(1[0-9]|2[0-3])\b|\b(1[0-9]|2[0-3]):00\b|\b(1[0-9]|2[0-3])\s*(?:uhr|h)\b/i.test(msgText);
+if (deliveryDate && (area || timeInMsg || rangeInMsg) && (['delivery_window', 'final_confirm'].includes(hasDraft ? draft.step : 'basket') || rangeInMsg || timeInMsg)) {
   const nums = (msgText.match(/\b\d{1,2}(?=\b|:)/g) || []).map(Number);
-  const picked = areaWins.find(w => nums.includes(startH(w.window_code)));
+  const picked = (area ? areaWins : WINS).find(w => nums.includes(startH(w.window_code)));
   if (picked) {
-    if (freeWins.includes(picked.window_code)) { windowChanged = picked.window_code !== win; win = picked.window_code; }
+    if (!area) { windowChanged = picked.window_code !== win; win = picked.window_code; }
+    else if (freeWins.includes(picked.window_code)) { windowChanged = picked.window_code !== win; win = picked.window_code; }
     else winError = 'full';
   }
 }
