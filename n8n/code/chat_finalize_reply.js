@@ -207,7 +207,8 @@ const anyAddress = FIELDS.some(f => addr[f]);
 
 // ---------- prices in the city's currency (Warsaw PLN = menu_items.price, Berlin EUR = menu_items.price_eur) ----------
 const cur = area ? area.currency : 'PLN';
-const lines = basket.items.map(i => { const m = byId.get(i.id); return { ...i, name: (lang === 'de' && m.name_de) ? m.name_de : m.name, price: Number(cur === 'EUR' ? m.price_eur : m.price) || 0 }; });
+const dishName = m => (lang === 'de' && m.name_de) ? m.name_de : (lang === 'pl' && m.name_pl) ? m.name_pl : m.name;   // name in the chat language
+const lines = basket.items.map(i => { const m = byId.get(i.id); return { ...i, name: dishName(m), price: Number(cur === 'EUR' ? m.price_eur : m.price) || 0 }; });
 const total = lines.reduce((s, i) => s + i.qty * i.price, 0);
 
 // ---------- step (decided here, never by the model) ----------

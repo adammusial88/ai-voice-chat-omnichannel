@@ -5,7 +5,7 @@ const rows = $input.all().map(i => i.json);
 const split = v => (v ? String(v).split(',').map(s => s.trim()).filter(Boolean) : []);
 
 const menu = rows.map(r => [
-  `#${r.id} ${r.name}${r.name_de ? ' (German name: ' + r.name_de + ')' : ''} | Warsaw ${Number(r.price).toFixed(2)} PLN | Berlin ${r.price_eur !== null && r.price_eur !== undefined ? Number(r.price_eur).toFixed(2) + ' EUR' : 'not available'} | portion ${r.portion_g ? r.portion_g + ' g' : 'unknown'}`,
+  `#${r.id} ${r.name} (Polish name: ${r.name_pl || r.name}; German name: ${r.name_de || r.name}) | Warsaw ${Number(r.price).toFixed(2)} PLN | Berlin ${r.price_eur !== null && r.price_eur !== undefined ? Number(r.price_eur).toFixed(2) + ' EUR' : 'not available'} | portion ${r.portion_g ? r.portion_g + ' g' : 'unknown'}`,
   `  ingredients: ${r.ingredients || 'NO DATA'}`,
   `  allergens (EU 14): ${r.allergens || (r.ingredients ? 'none of the 14 EU allergens' : 'NO DATA')}`,
   `  may contain (traces): ${r.may_contain || 'none listed'}`

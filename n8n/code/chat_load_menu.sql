@@ -1,0 +1,1 @@
+SELECT v.id, v.name, m.name_de, m.name_pl, v.price, m.price_eur, v.portion_g, v.allergens, v.may_contain, v.ingredients FROM dbo.v_menu AS v JOIN dbo.menu_items AS m ON m.id = v.id ORDER BY v.id;
