@@ -182,11 +182,12 @@ const freeWins = (area && deliveryDate) ? areaWins.filter(w => {
 const cityChanged = !!(addr.city && draft.city && addr.city !== draft.city);
 let win = (dateChanged || cityChanged) ? null : (draft.delivery_window || null);
 let winError = null, windowChanged = false;
-const msgText = String(src.text || '');
+// 12-hour times ("7 pm", "7:00 p.m.") become 24-hour ones ("19") so the window rules below see them.
+const msgText = String(src.text || '').replace(/\b(1[0-2]|[1-9])(?::00)?\s*(?:pm|p\.\s?m\.?)(?![a-z])/gi, (m, h) => (Number(h) === 12 ? 12 : Number(h) + 12) + ':00');
 const rangeInMsg = /\b(1[0-9]|2[0-3])(?::00)?\s*(?:-|–|—|do|to|bis)\s*(1[0-9]|2[0-3])\b/i.test(msgText);
 // A clear time given before the window step ("piątek o 17", "um 19 Uhr", "17:00") is remembered, so the customer is
 // not asked for the window again. Without a city yet it is kept unchecked; the free-stop check below runs once the city is known.
-const timeInMsg = /\b(?:o|od|na|godz\.?|godzin[aeiy]?|um|ab|gegen|at|from)\s+(?:godz\.?\s*)?(1[0-9]|2[0-3])\b|\b(1[0-9]|2[0-3]):00\b|\b(1[0-9]|2[0-3])\s*(?:uhr|h)\b/i.test(msgText);
+const timeInMsg = /\b(?:o|od|na|godz\.?|godzin[aeiy]?|um|ab|gegen|at|from|around|about|by)\s+(?:godz\.?\s*)?(1[0-9]|2[0-3])\b|\b(1[0-9]|2[0-3]):00\b|\b(1[0-9]|2[0-3])\s*(?:uhr|h)\b/i.test(msgText);
 if (deliveryDate && (area || timeInMsg || rangeInMsg) && (['delivery_window', 'final_confirm'].includes(hasDraft ? draft.step : 'basket') || rangeInMsg || timeInMsg)) {
   const nums = (msgText.match(/\b\d{1,2}(?=\b|:)/g) || []).map(Number);
   const picked = (area ? areaWins : WINS).find(w => nums.includes(startH(w.window_code)));
